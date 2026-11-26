@@ -1,30 +1,31 @@
+import { formatLength } from '../geometry/segments';
 import type { Vector2 } from '../types/vectors';
 
-export type Connection = { end: Vector2; distance: number };
+type Connection = {
+  start: Vector2;
+  end: Vector2;
+  distance: number;
+  kind: 'side' | 'diagonal' | 'selection';
+};
 
-export function drawConnections(
-  ctx: CanvasRenderingContext2D,
-  start: Vector2,
-  connections: readonly Connection[],
-) {
+export function drawConnections(ctx: CanvasRenderingContext2D, connections: readonly Connection[]) {
   ctx.save();
-  ctx.strokeStyle = '#667b93';
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([5, 4]);
-  ctx.beginPath();
+  ctx.lineWidth = 1.25;
 
-  for (const { end } of connections) {
+  for (const { start, end, kind } of connections) {
+    ctx.strokeStyle = kind === 'side' ? '#415269' : '#667b93';
+    ctx.setLineDash(kind === 'side' ? [] : kind === 'diagonal' ? [3, 4] : [6, 4]);
+    ctx.beginPath();
     ctx.moveTo(start.x, start.y);
     ctx.lineTo(end.x, end.y);
+    ctx.stroke();
   }
 
-  ctx.stroke();
   ctx.restore();
 }
 
 export function drawDistanceLabels(
   ctx: CanvasRenderingContext2D,
-  start: Vector2,
   connections: readonly Connection[],
 ) {
   ctx.save();
@@ -34,14 +35,15 @@ export function drawDistanceLabels(
   const height = 24;
   const placed: { x: number; y: number; width: number }[] = [];
 
-  for (const { end, distance } of connections) {
-    const text = `${distance.toFixed(2)} m`;
+  for (const { start, end, distance } of connections) {
+    const text = `${formatLength(distance)} m`;
     const width = Math.ceil(ctx.measureText(text).width) + 16;
     const dx = end.x - start.x;
     const dy = end.y - start.y;
     const length = Math.hypot(dx, dy);
     const midX = (start.x + end.x) / 2;
     const midY = (start.y + end.y) / 2;
+    if (length === 0 || midX < 0 || midX > ctx.canvas.width || midY < 0 || midY > ctx.canvas.height) continue;
     const candidates = [15, -15, 40, -40].map(offset => ({
       x: Math.max(3, Math.min(ctx.canvas.width - width - 3, midX - dy / length * offset - width / 2)),
       y: Math.max(3, Math.min(ctx.canvas.height - height - 3, midY + dx / length * offset - height / 2)),

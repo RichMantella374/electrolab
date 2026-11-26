@@ -1,3 +1,4 @@
+import type { Dimension } from '../geometry/presets';
 import type { Viewport } from './viewport';
 
 export function drawAxes(
@@ -5,6 +6,7 @@ export function drawAxes(
   width: number,
   height: number,
   view: Viewport,
+  dimension: Dimension,
 ) {
   const { originX, originY, scale } = view;
   const palette = getComputedStyle(ctx.canvas);
@@ -29,7 +31,7 @@ export function drawAxes(
     ctx.lineTo(x, height);
     ctx.stroke();
   }
-  for (let y = startY; y <= height; y += step) {
+  for (let y = startY; dimension === '2D' && y <= height; y += step) {
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
@@ -41,8 +43,10 @@ export function drawAxes(
   ctx.beginPath();
   ctx.moveTo(0, originY);
   ctx.lineTo(width, originY);
-  ctx.moveTo(originX, 0);
-  ctx.lineTo(originX, height);
+  if (dimension === '2D') {
+    ctx.moveTo(originX, 0);
+    ctx.lineTo(originX, height);
+  }
   ctx.stroke();
 
   ctx.fillStyle = '#1f2933';
@@ -60,7 +64,7 @@ export function drawAxes(
   }
   const minY = Math.ceil((originY - height) / step);
   const maxY = Math.floor(originY / step);
-  for (let i = minY; i <= maxY; i++) {
+  for (let i = minY; dimension === '2D' && i <= maxY; i++) {
     const meters = i * stepMeters;
     if (meters !== 0 && originX >= 0 && originX <= width) {
       const py = originY - i * step;
@@ -69,5 +73,5 @@ export function drawAxes(
   }
 
   ctx.fillText('x (m)', width - 28, Math.min(height - 12, Math.max(20, originY - 12)));
-  ctx.fillText('y (m)', Math.min(width - 30, Math.max(30, originX + 28)), 18);
+  if (dimension === '2D') ctx.fillText('y (m)', Math.min(width - 30, Math.max(30, originX + 28)), 18);
 }

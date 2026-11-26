@@ -7,7 +7,11 @@ import {
   DEFAULT_VIEWPORT, toCanvasPoint, toWorldPoint, zoomViewport,
 } from '../canvas/viewport';
 import type { Viewport } from '../canvas/viewport';
-import type { ForceContribution } from '../physics/coulomb';
+import { drawVertexAngles } from '../canvas/drawVertexAngles';
+import { geometrySegments, vertexAngles } from '../geometry/segments';
+import type { GeometryLayers } from '../geometry/segments';
+import type { Dimension, GeometryEdge } from '../geometry/presets';
+import type { ChargeStyle } from '../canvas/drawCharges';
 import type { Charge } from '../types/Charge';
 
 const WIDTH = 900;
@@ -17,8 +21,10 @@ const CHARGE_HIT_RADIUS = 23;
 type SimulationCanvasProps = {
   charges: readonly Charge[];
   selected: Charge | undefined;
-  contributions: readonly ForceContribution[] | undefined;
-  layers: { connections: boolean; distances: boolean; labels: boolean };
+  edges: readonly GeometryEdge[];
+  dimension: Dimension;
+  style: ChargeStyle;
+  layers: GeometryLayers & { labels: boolean; magnitudes: boolean; angles: boolean };
   mode: 'select' | 'place';
   onChargeClick: (id: number) => void;
   onPositionClick: (x: number, y: number) => void;
@@ -34,7 +40,7 @@ type Drag = {
 };
 
 export default function SimulationCanvas({
-  charges, selected, contributions, layers, mode, onChargeClick, onPositionClick,
+  charges, selected, edges, dimension, style, layers, mode, onChargeClick, onPositionClick,
 }: SimulationCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dragRef = useRef<Drag | null>(null);
@@ -45,21 +51,19 @@ export default function SimulationCanvas({
     const ctx = canvasRef.current?.getContext('2d');
     if (!ctx) return;
 
-    drawAxes(ctx, WIDTH, HEIGHT, view);
+    drawAxes(ctx, WIDTH, HEIGHT, view, dimension);
     const toCanvas = (charge: Charge) => toCanvasPoint(charge, view);
-    if (selected && contributions && (layers.connections || layers.distances)) {
-      const start = toCanvas(selected);
-      const distances = new Map(contributions.map(({ sourceId, distance }) => [sourceId, distance]));
-      const connections = charges.flatMap(charge => {
-        const distance = distances.get(charge.id);
-        return distance === undefined ? [] : [{ end: toCanvas(charge), distance }];
-      });
+    const segments = geometrySegments(charges, selected, edges, layers).map(segment => ({
+      ...segment,
+      start: toCanvas(segment.start),
+      end: toCanvas(segment.end),
+    }));
 
-      if (layers.connections) drawConnections(ctx, start, connections);
-      if (layers.distances) drawDistanceLabels(ctx, start, connections);
-    }
-    drawCharges(ctx, charges, toCanvas, selected?.id, layers.labels);
-  }, [charges, selected, contributions, layers, view]);
+    drawConnections(ctx, segments);
+    if (layers.angles) drawVertexAngles(ctx, vertexAngles(charges, edges), view);
+    if (layers.distances) drawDistanceLabels(ctx, segments);
+    drawCharges(ctx, charges, toCanvas, { selectedId: selected?.id, style, ...layers });
+  }, [charges, selected, edges, dimension, style, layers, view]);
 
   // Usamos un listener no pasivo para impedir que la rueda desplace la pagina.
   useEffect(() => {
@@ -109,7 +113,7 @@ export default function SimulationCanvas({
 
     const world = toWorldPoint(point, view);
     const x = Math.round(world.x * 2) / 2;
-    const y = Math.round(world.y * 2) / 2;
+    const y = dimension === '1D' ? 0 : Math.round(world.y * 2) / 2;
 
     // Al colocar, impedir cargos en coordenadas ocupadas antes de llamar al padre.
     if (mode === 'place' && charges.some(charge => charge.x === x && charge.y === y)) return;

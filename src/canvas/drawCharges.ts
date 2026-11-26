@@ -1,52 +1,61 @@
 import type { Charge } from '../types/Charge';
 import type { Vector2 } from '../types/vectors';
 
+export type ChargeStyle = 'phet' | 'exercise';
+
+type ChargeAppearance = {
+  selectedId: number | undefined;
+  style: ChargeStyle;
+  labels: boolean;
+  magnitudes: boolean;
+};
+
 export function drawCharges(
   ctx: CanvasRenderingContext2D,
   charges: readonly Charge[],
   toCanvas: (charge: Charge) => Vector2,
-  selectedId: number | undefined,
-  showLabels: boolean,
+  { selectedId, style, labels, magnitudes }: ChargeAppearance,
 ) {
   const palette = getComputedStyle(ctx.canvas);
   const positive = palette.getPropertyValue('--positive').trim() || '#e34459';
   const negative = palette.getPropertyValue('--negative').trim() || '#2973df';
+  const exercise = style === 'exercise';
+  const radius = exercise ? 14 : 16;
   ctx.save();
   ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
 
-  charges.forEach((charge) => {
-    const { x: px, y: py } = toCanvas(charge);
-    const color = charge.q > 0 ? positive : negative;
-    const gradient = ctx.createRadialGradient(px - 6, py - 8, 1, px, py, 18);
-    gradient.addColorStop(0, color);
-    gradient.addColorStop(1, charge.q > 0 ? '#a51d36' : '#174b9d');
-
+  for (const charge of charges) {
+    const { x, y } = toCanvas(charge);
+    const color = charge.q > 0 ? positive : charge.q < 0 ? negative : '#526171';
     ctx.beginPath();
-    ctx.arc(px, py, 18, 0, Math.PI * 2);
-    ctx.fillStyle = gradient;
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 9;
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = exercise ? '#ffffff' : color;
     ctx.fill();
-    ctx.shadowBlur = 0;
+
+    if (exercise) {
+      ctx.strokeStyle = '#233044';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
 
     if (charge.id === selectedId) {
       ctx.beginPath();
-      ctx.arc(px, py, 22, 0, Math.PI * 2);
+      ctx.arc(x, y, radius + 5, 0, Math.PI * 2);
       ctx.strokeStyle = '#1f2933';
       ctx.lineWidth = 2;
       ctx.stroke();
     }
 
-    ctx.fillStyle = 'white';
-    ctx.font = 'bold 22px Arial';
-    ctx.fillText(charge.q > 0 ? '+' : '−', px, py + 7);
+    ctx.fillStyle = exercise ? '#233044' : '#ffffff';
+    ctx.font = 'bold 19px Arial';
+    ctx.fillText(charge.q > 0 ? '+' : charge.q < 0 ? '−' : '0', x, y + 1);
 
-    if (showLabels) {
-      ctx.fillStyle = '#1f2933';
-      ctx.font = 'bold 13px Arial';
-      ctx.fillText(`q${charge.id} · ${charge.q > 0 ? '+' : ''}${charge.q} µC`, px, py - 29);
-    }
-  });
+    ctx.fillStyle = '#1f2933';
+    ctx.font = 'bold 14px Arial';
+    if (labels) ctx.fillText(`q${charge.id}`, x, y - radius - 11);
+    if (magnitudes) ctx.fillText(`${charge.q > 0 ? '+' : ''}${charge.q} µC`, x, y + radius + 11);
+  }
 
   ctx.restore();
 }

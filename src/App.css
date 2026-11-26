@@ -185,7 +185,7 @@
   margin-top: 6px;
 }
 
-.target strong {
+.target h3 {
   color: var(--accent);
 }
 
@@ -293,4 +293,74 @@
 .toolbar .select-mode[aria-pressed='true'] {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+}
+
+.view-settings {
+  margin-bottom: 14px;
+}
+
+.lab-form {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.lab-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+}
+
+.lab-form .lab-fields {
+  margin: 8px 0;
+}
+
+.lab-fields label {
+  display: grid;
+  gap: 4px;
+  max-width: 100%;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.lab-fields :is(input, select, button) {
+  min-height: 36px;
+  max-width: 100%;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.lab-fields input {
+  width: 8rem;
+}
+
+.lab-fields button {
+  cursor: pointer;
+}
+
+.lab-fields button:hover {
+  border-color: var(--accent);
+}
+
+.app select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.app .form-error {
+  margin: 8px 0;
+  color: #ff9aa8;
+}
+
+.charge-position-value {
+  color: var(--text-muted);
+}
+
+.app .geometry-note {
+  margin-bottom: 14px;
 }

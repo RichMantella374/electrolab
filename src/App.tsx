@@ -1,4 +1,9 @@
 import { useState } from 'react';
+import ChargeEditor from './components/ChargeEditor';
+import ConfigurationSelector from './components/ConfigurationSelector';
+import type { Configuration, Dimension, GeometryEdge } from './geometry/presets';
+import type { ChargeStyle } from './canvas/drawCharges';
+import { hasPosition, validateConfiguration } from './validation/charges';
 import ForceResults from './components/ForceResults';
 import SimulationCanvas from './components/SimulationCanvas';
 import type { Charge } from './types/Charge';
@@ -6,6 +11,7 @@ import { calculateForces } from './physics/coulomb';
 import './App.css';
 
 type InteractionMode = 'select' | 'place';
+type GeometryMode = 'layers' | 'selection' | 'hidden';
 
 const initialCharges: Charge[] = [
   { id: 1, x: -3, y: 1, q: 2 },
@@ -20,7 +26,22 @@ function App() {
   const [selectedId, setSelectedId] = useState<number | null>(initialCharges[0].id);
   // Solo el primer clic sobre una carga en el plano prepara su eliminacion.
   const [armedId, setArmedId] = useState<number | null>(null);
-  const [layers, setLayers] = useState({ connections: true, distances: true, labels: true });
+  const [dimension, setDimension] = useState<Dimension>('2D');
+  const [style, setStyle] = useState<ChargeStyle>('phet');
+  const [geometryMode, setGeometryMode] = useState<GeometryMode>('layers');
+  const [edges, setEdges] = useState<GeometryEdge[]>([]);
+  const [planeError, setPlaneError] = useState<string | null>(null);
+  const [layers, setLayers] = useState({
+    connections: true, sides: true, diagonals: true, angles: false, distances: true, labels: true, magnitudes: true,
+  });
+
+  const visibleLayers = {
+    ...layers,
+    connections: geometryMode === 'selection' || (geometryMode === 'layers' && layers.connections),
+    sides: geometryMode === 'layers' && layers.sides,
+    diagonals: geometryMode === 'layers' && layers.diagonals,
+    angles: geometryMode === 'layers' && layers.angles,
+  };
 
   const selected = charges.find(charge => charge.id === selectedId);
   const forceResult = selected && charges.length >= 2
@@ -49,6 +70,7 @@ function App() {
 
     if (armedId === id) {
       setCharges(previous => previous.filter(charge => charge.id !== id));
+      setEdges(previous => previous.filter(edge => edge.from !== id && edge.to !== id));
       setSelectedId(null);
       setArmedId(null);
       return;
@@ -66,11 +88,13 @@ function App() {
       return;
     }
 
-    setCharges(previous => {
-      if (previous.some(charge => charge.x === x && charge.y === y)) return previous;
-      const nextId = Math.max(0, ...previous.map(charge => charge.id)) + 1;
-      return [...previous, { id: nextId, x, y, q: sign }];
-    });
+    const positionY = dimension === '1D' ? 0 : y;
+    if (hasPosition(charges, x, positionY)) return;
+    const nextId = Math.max(0, ...charges.map(charge => charge.id)) + 1;
+    const next = [...charges, { id: nextId, x, y: positionY, q: sign }];
+    const error = validateConfiguration(next);
+    setPlaneError(error);
+    if (!error) setCharges(next);
   }
 
   function selectFromList(id: number) {
@@ -81,16 +105,61 @@ function App() {
 
   function clearPlane() {
     setCharges([]);
+    setEdges([]);
+    setPlaneError(null);
     setSelectedId(null);
     setArmedId(null);
     setMode('select');
   }
 
-  function restoreExample() {
-    setCharges(initialCharges);
-    setSelectedId(initialCharges[0].id);
+  function loadConfiguration(configuration: Configuration) {
+    const error = validateConfiguration(configuration.charges);
+    if (error) return error;
+
+    setCharges(configuration.charges);
+    setDimension(configuration.dimension);
+    setEdges(configuration.edges);
+    setSelectedId(configuration.charges[0]?.id ?? null);
     setArmedId(null);
     setMode('select');
+    setPlaneError(null);
+    return null;
+  }
+
+  function restoreExample() {
+    loadConfiguration({ charges: initialCharges, dimension: '2D', edges: [] });
+  }
+
+  function changeDimension(next: Dimension) {
+    if (next === dimension) return;
+    if (next === '1D' && charges.some(charge => charge.y !== 0)) {
+      const projected = charges.map(charge => ({ ...charge, y: 0 }));
+      const error = validateConfiguration(projected);
+      if (error) {
+        setPlaneError(`No se pudo pasar a 1D. ${error}`);
+        return;
+      }
+      const message = edges.length
+        ? 'Pasar a 1D moverá las cargas al eje X y quitará los lados y diagonales. ¿Continuar?'
+        : 'Pasar a 1D moverá las cargas al eje X (y = 0). ¿Continuar?';
+      if (!window.confirm(message)) return;
+      setCharges(projected);
+      setEdges([]);
+    }
+
+    setDimension(next);
+    setArmedId(null);
+    setPlaneError(null);
+  }
+
+  function editCharge(updated: Charge) {
+    const next = charges.map(charge => charge.id === updated.id ? updated : charge);
+    const error = validateConfiguration(next);
+    if (error) return error;
+    setCharges(next);
+    setArmedId(null);
+    setPlaneError(null);
+    return null;
   }
 
   return (
@@ -108,9 +177,31 @@ function App() {
 
       <main className="lab-layout">
         <div className="workspace">
+          <div className="lab-fields view-settings">
+            <label>Dimensiones
+              <select value={dimension} onChange={event => changeDimension(event.target.value as Dimension)}>
+                <option value="1D">1D · Eje X</option>
+                <option value="2D">2D · Plano XY</option>
+              </select>
+            </label>
+            <label>Estilo del plano
+              <select value={style} onChange={event => setStyle(event.target.value as ChargeStyle)}>
+                <option value="phet">Vista PhET</option>
+                <option value="exercise">Vista de ejercicios</option>
+              </select>
+            </label>
+            <label>Geometría
+              <select value={geometryMode} onChange={event => setGeometryMode(event.target.value as GeometryMode)}>
+                <option value="layers">Según las capas</option>
+                <option value="selection">Solo selección</option>
+                <option value="hidden">Oculta</option>
+              </select>
+            </label>
+          </div>
+          {planeError && <p className="form-error" role="alert">{planeError}</p>}
           <section aria-labelledby="plane-title">
             <div className="plane-toolbar">
-              <h2 id="plane-title">Plano cartesiano</h2>
+              <h2 id="plane-title">{dimension === '1D' ? 'Eje X' : 'Plano cartesiano'}</h2>
               <div className="toolbar" aria-label="Herramientas del plano" role="group">
                 <button
                   type="button"
@@ -142,8 +233,10 @@ function App() {
               <SimulationCanvas
                 charges={charges}
                 selected={selected}
-                contributions={forceResult?.contributions}
-                layers={layers}
+                edges={edges}
+                dimension={dimension}
+                style={style}
+                layers={visibleLayers}
                 mode={mode}
                 onChargeClick={handleChargeClick}
                 onPositionClick={handlePositionClick}
@@ -153,15 +246,18 @@ function App() {
               <p>
                 {mode === 'select'
                   ? 'Un clic selecciona; otro clic sobre la misma carga la elimina. Arrastra el fondo para desplazarte.'
-                  : 'Haz clic en un espacio libre del plano para colocar una carga.'}
+                  : dimension === '1D'
+                    ? 'Haz clic en el plano para colocar la carga sobre el eje X.'
+                    : 'Haz clic en un espacio libre del plano para colocar una carga.'}
               </p>
               <div className="layers" role="group" aria-label="Capas del plano">
-                {(Object.entries({ connections: 'Conexiones', distances: 'Distancias', labels: 'Etiquetas' }) as
+                {(Object.entries({ connections: 'Desde la selección', sides: 'Lados', diagonals: 'Diagonales', angles: 'Ángulos', distances: 'Distancias', labels: 'Identificadores', magnitudes: 'Magnitudes' }) as
                   [keyof typeof layers, string][]).map(([key, label]) => (
                   <label key={key}>
                     <input
                       type="checkbox"
-                      checked={layers[key]}
+                      checked={visibleLayers[key]}
+                      disabled={geometryMode !== 'layers' && ['connections', 'sides', 'diagonals', 'angles'].includes(key)}
                       onChange={event => {
                         const checked = event.currentTarget.checked;
                         setLayers(previous => ({ ...previous, [key]: checked }));
@@ -172,6 +268,9 @@ function App() {
                 ))}
               </div>
             </div>
+            {geometryMode !== 'hidden' && (
+              <p className="geometry-note">Los segmentos son medidas geométricas. Las fuerzas se muestran en Resultados.</p>
+            )}
           </section>
 
           <section className="charge-panel">
@@ -186,18 +285,29 @@ function App() {
                     onClick={() => selectFromList(charge.id)}
                   >
                     <strong>q{charge.id}</strong>
-                    <span className={charge.q > 0 ? 'positive-value' : 'negative-value'}>
-                      {charge.q > 0 ? '+' : ''}{charge.q} µC
+                    <span className={charge.q > 0 ? 'positive-value' : charge.q < 0 ? 'negative-value' : 'charge-position-value'}>
+                      {charge.q > 0 ? '+' : ''}{charge.q} µC{charge.q === 0 && ' · Neutra'}
                     </span>
-                    <span className="charge-position">({charge.x}, {charge.y}) m</span>
+                    <span className="charge-position">
+                      {dimension === '1D' ? <>x = {charge.x}</> : <>({charge.x}, {charge.y})</>} m
+                    </span>
                   </button>
                 </li>
               ))}
             </ul>
           </section>
+          {selected && (
+            <ChargeEditor
+              key={JSON.stringify([dimension, selected])}
+              charge={selected}
+              dimension={dimension}
+              onSave={editCharge}
+            />
+          )}
+          <ConfigurationSelector onLoad={loadConfiguration} />
         </div>
 
-        <ForceResults result={forceResult} selected={selected} charges={charges} />
+        <ForceResults result={forceResult} selected={selected} charges={charges} dimension={dimension} />
       </main>
     </div>
   );
