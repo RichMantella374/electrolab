@@ -1,10 +1,11 @@
-
 import { useState } from 'react';
 import ForceResults from './components/ForceResults';
 import SimulationCanvas from './components/SimulationCanvas';
 import type { Charge } from './types/Charge';
-import './App.css';
 import { calculateForces } from './physics/coulomb';
+import './App.css';
+
+type InteractionMode = 'select' | 'place';
 
 const initialCharges: Charge[] = [
   { id: 1, x: -3, y: 1, q: 2 },
@@ -15,19 +16,53 @@ const initialCharges: Charge[] = [
 function App() {
   const [charges, setCharges] = useState<Charge[]>(initialCharges);
   const [sign, setSign] = useState<1 | -1>(1);
-
+  const [mode, setMode] = useState<InteractionMode>('select');
   const [selectedId, setSelectedId] = useState<number | null>(initialCharges[0].id);
+  // Solo el primer clic sobre una carga en el plano prepara su eliminacion.
+  const [armedId, setArmedId] = useState<number | null>(null);
   const [layers, setLayers] = useState({ connections: true, distances: true, labels: true });
 
-  const selected = charges.find(charge => charge.id === selectedId) ?? charges[0];
+  const selected = charges.find(charge => charge.id === selectedId);
   const forceResult = selected && charges.length >= 2
     ? calculateForces(charges, selected.id)
     : null;
 
-  function addChargeAt(x: number, y: number) {
-    const occupied = charges.find(charge => charge.x === x && charge.y === y);
-    if (occupied) {
-      setSelectedId(occupied.id);
+  function choosePlacement(nextSign: 1 | -1) {
+    setSign(nextSign);
+    setMode('place');
+    setArmedId(null);
+  }
+
+  function chooseSelection() {
+    setMode('select');
+    setArmedId(null);
+  }
+
+  function handleChargeClick(id: number) {
+    if (mode === 'place') {
+      // Una carga existente no se puede sobrescribir en modo de colocacion.
+      setSelectedId(id);
+      setMode('select');
+      setArmedId(null);
+      return;
+    }
+
+    if (armedId === id) {
+      setCharges(previous => previous.filter(charge => charge.id !== id));
+      setSelectedId(null);
+      setArmedId(null);
+      return;
+    }
+
+    setSelectedId(id);
+    setArmedId(id);
+  }
+
+  function handlePositionClick(x: number, y: number) {
+    setArmedId(null);
+
+    if (mode === 'select') {
+      setSelectedId(null);
       return;
     }
 
@@ -38,6 +73,26 @@ function App() {
     });
   }
 
+  function selectFromList(id: number) {
+    setSelectedId(id);
+    setMode('select');
+    setArmedId(null);
+  }
+
+  function clearPlane() {
+    setCharges([]);
+    setSelectedId(null);
+    setArmedId(null);
+    setMode('select');
+  }
+
+  function restoreExample() {
+    setCharges(initialCharges);
+    setSelectedId(initialCharges[0].id);
+    setArmedId(null);
+    setMode('select');
+  }
+
   return (
     <div className="app">
       <header className="app-header">
@@ -46,15 +101,8 @@ function App() {
           <p>Simulador de electrostática</p>
         </div>
         <div className="toolbar">
-          <button type="button" onClick={() => { setCharges([]); setSelectedId(null); }}>
-            Limpiar plano
-          </button>
-          <button type="button" onClick={() => {
-            setCharges(initialCharges);
-            setSelectedId(initialCharges[0].id);
-          }}>
-            Restaurar ejemplo
-          </button>
+          <button type="button" onClick={clearPlane}>Limpiar plano</button>
+          <button type="button" onClick={restoreExample}>Restaurar ejemplo</button>
         </div>
       </header>
 
@@ -63,11 +111,29 @@ function App() {
           <section aria-labelledby="plane-title">
             <div className="plane-toolbar">
               <h2 id="plane-title">Plano cartesiano</h2>
-              <div className="toolbar" aria-label="Signo de la nueva carga" role="group">
-                <button type="button" className="positive" aria-pressed={sign === 1} onClick={() => setSign(1)}>
+              <div className="toolbar" aria-label="Herramientas del plano" role="group">
+                <button
+                  type="button"
+                  className="select-mode"
+                  aria-pressed={mode === 'select'}
+                  onClick={chooseSelection}
+                >
+                  Seleccionar / eliminar
+                </button>
+                <button
+                  type="button"
+                  className="positive"
+                  aria-pressed={mode === 'place' && sign === 1}
+                  onClick={() => choosePlacement(1)}
+                >
                   + Positiva
                 </button>
-                <button type="button" className="negative" aria-pressed={sign === -1} onClick={() => setSign(-1)}>
+                <button
+                  type="button"
+                  className="negative"
+                  aria-pressed={mode === 'place' && sign === -1}
+                  onClick={() => choosePlacement(-1)}
+                >
                   − Negativa
                 </button>
               </div>
@@ -78,11 +144,17 @@ function App() {
                 selected={selected}
                 contributions={forceResult?.contributions}
                 layers={layers}
-                onPositionClick={addChargeAt}
+                mode={mode}
+                onChargeClick={handleChargeClick}
+                onPositionClick={handlePositionClick}
               />
             </div>
             <div className="plane-footer">
-              <p>Haz clic para agregar o seleccionar una carga.</p>
+              <p>
+                {mode === 'select'
+                  ? 'Un clic selecciona; otro clic sobre la misma carga la elimina. Arrastra el fondo para desplazarte.'
+                  : 'Haz clic en un espacio libre del plano para colocar una carga.'}
+              </p>
               <div className="layers" role="group" aria-label="Capas del plano">
                 {(Object.entries({ connections: 'Conexiones', distances: 'Distancias', labels: 'Etiquetas' }) as
                   [keyof typeof layers, string][]).map(([key, label]) => (
@@ -111,7 +183,7 @@ function App() {
                     type="button"
                     className="charge-item"
                     aria-pressed={charge.id === selected?.id}
-                    onClick={() => setSelectedId(charge.id)}
+                    onClick={() => selectFromList(charge.id)}
                   >
                     <strong>q{charge.id}</strong>
                     <span className={charge.q > 0 ? 'positive-value' : 'negative-value'}>
