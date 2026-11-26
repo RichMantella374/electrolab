@@ -1,3 +1,4 @@
+import type { PlanePalette } from './planePalette';
 import type { Dimension } from '../geometry/presets';
 import type { Viewport } from './viewport';
 
@@ -7,12 +8,12 @@ export function drawAxes(
   height: number,
   view: Viewport,
   dimension: Dimension,
+  palette: PlanePalette,
 ) {
   const { originX, originY, scale } = view;
-  const palette = getComputedStyle(ctx.canvas);
   const background = ctx.createLinearGradient(0, 0, 0, height);
-  background.addColorStop(0, '#ffffff');
-  background.addColorStop(1, palette.getPropertyValue('--canvas').trim() || '#f7fafc');
+  background.addColorStop(0, palette.background);
+  background.addColorStop(1, palette.surface);
 
   ctx.clearRect(0, 0, width, height);
   ctx.fillStyle = background;
@@ -21,7 +22,7 @@ export function drawAxes(
   // Divisiones menores: un metro; cada dos metros cuando el zoom esta muy alejado.
   const stepMeters = scale < 35 ? 2 : 1;
   const step = stepMeters * scale;
-  ctx.strokeStyle = palette.getPropertyValue('--grid').trim() || '#d9e2ec';
+  ctx.strokeStyle = palette.grid;
   ctx.lineWidth = 1;
   const startX = ((originX % step) + step) % step;
   const startY = ((originY % step) + step) % step;
@@ -38,7 +39,7 @@ export function drawAxes(
     ctx.stroke();
   }
 
-  ctx.strokeStyle = '#5b6b7a';
+  ctx.strokeStyle = palette.axis;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(0, originY);
@@ -49,7 +50,7 @@ export function drawAxes(
   }
   ctx.stroke();
 
-  ctx.fillStyle = '#1f2933';
+  ctx.fillStyle = palette.text;
   ctx.font = 'bold 13px Arial';
   ctx.textAlign = 'center';
 

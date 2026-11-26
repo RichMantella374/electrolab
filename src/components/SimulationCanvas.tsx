@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent, PointerEvent } from 'react';
 import { drawAxes } from '../canvas/drawAxes';
-import { drawCharges } from '../canvas/drawCharges';
+import { CHARGE_HIT_RADIUS, drawCharges } from '../canvas/drawCharges';
+import { drawForceVectors } from '../canvas/drawForceVectors';
+import { planePalettes } from '../canvas/planePalette';
+import type { PlaneStyle } from '../canvas/planePalette';
+import type { calculateForces } from '../physics/coulomb';
 import { drawConnections, drawDistanceLabels } from '../canvas/drawConnections';
 import {
   DEFAULT_VIEWPORT, toCanvasPoint, toWorldPoint, zoomViewport,
@@ -11,20 +15,19 @@ import { drawVertexAngles } from '../canvas/drawVertexAngles';
 import { geometrySegments, vertexAngles } from '../geometry/segments';
 import type { GeometryLayers } from '../geometry/segments';
 import type { Dimension, GeometryEdge } from '../geometry/presets';
-import type { ChargeStyle } from '../canvas/drawCharges';
 import type { Charge } from '../types/Charge';
 
 const WIDTH = 900;
 const HEIGHT = 560;
-const CHARGE_HIT_RADIUS = 23;
 
 type SimulationCanvasProps = {
   charges: readonly Charge[];
   selected: Charge | undefined;
   edges: readonly GeometryEdge[];
   dimension: Dimension;
-  style: ChargeStyle;
-  layers: GeometryLayers & { labels: boolean; magnitudes: boolean; angles: boolean };
+  style: PlaneStyle;
+  forceResult: ReturnType<typeof calculateForces> | null;
+  layers: GeometryLayers & { labels: boolean; magnitudes: boolean; angles: boolean; vectors: boolean };
   mode: 'select' | 'place';
   onChargeClick: (id: number) => void;
   onPositionClick: (x: number, y: number) => void;
@@ -40,7 +43,7 @@ type Drag = {
 };
 
 export default function SimulationCanvas({
-  charges, selected, edges, dimension, style, layers, mode, onChargeClick, onPositionClick,
+  charges, selected, edges, dimension, style, forceResult, layers, mode, onChargeClick, onPositionClick,
 }: SimulationCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dragRef = useRef<Drag | null>(null);
@@ -51,7 +54,8 @@ export default function SimulationCanvas({
     const ctx = canvasRef.current?.getContext('2d');
     if (!ctx) return;
 
-    drawAxes(ctx, WIDTH, HEIGHT, view, dimension);
+    const palette = planePalettes[style];
+    drawAxes(ctx, WIDTH, HEIGHT, view, dimension, palette);
     const toCanvas = (charge: Charge) => toCanvasPoint(charge, view);
     const segments = geometrySegments(charges, selected, edges, layers).map(segment => ({
       ...segment,
@@ -59,11 +63,14 @@ export default function SimulationCanvas({
       end: toCanvas(segment.end),
     }));
 
-    drawConnections(ctx, segments);
-    if (layers.angles) drawVertexAngles(ctx, vertexAngles(charges, edges), view);
-    if (layers.distances) drawDistanceLabels(ctx, segments);
-    drawCharges(ctx, charges, toCanvas, { selectedId: selected?.id, style, ...layers });
-  }, [charges, selected, edges, dimension, style, layers, view]);
+    drawConnections(ctx, segments, palette);
+    if (layers.angles) drawVertexAngles(ctx, vertexAngles(charges, edges), view, palette);
+    if (selected && forceResult && layers.vectors) {
+      drawForceVectors(ctx, toCanvas(selected), forceResult, palette);
+    }
+    if (layers.distances) drawDistanceLabels(ctx, segments, palette);
+    drawCharges(ctx, charges, toCanvas, palette, { selectedId: selected?.id, style, ...layers });
+  }, [charges, selected, edges, dimension, style, forceResult, layers, view]);
 
   // Usamos un listener no pasivo para impedir que la rueda desplace la pagina.
   useEffect(() => {

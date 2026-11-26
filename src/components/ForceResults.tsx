@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { chargeAppearance } from '../types/chargeAppearance';
 import { formatLength } from '../geometry/segments';
 import type { Dimension } from '../geometry/presets';
 import type { calculateForces } from '../physics/coulomb';
@@ -12,6 +14,32 @@ type ForceResultsProps = {
   dimension: Dimension;
 };
 
+const icons = {
+  Carga: '⊕',
+  Posición: '⌖',
+  Distancia: '↔',
+  Fx: '→',
+  Fy: '↑',
+  Magnitud: '‖F‖',
+  Ángulo: '∠',
+  Sentido: '⇄',
+  Δx: '↔',
+  Δy: '↕',
+};
+
+function ResultChip({ label, children, highlighted }: {
+  label: keyof typeof icons;
+  children: ReactNode;
+  highlighted?: boolean;
+}) {
+  return (
+    <div className={highlighted ? 'net-force' : undefined}>
+      <dt><span className="result-icon" aria-hidden="true">{icons[label]}</span>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
 function ForceValue({ value, digits }: { value: number; digits: number }) {
   const [coefficient, exponent] = value.toExponential(digits).split('e');
   return <>{coefficient} × 10<sup>{Number(exponent)}</sup> N</>;
@@ -21,15 +49,15 @@ function VectorChips({ force, digits, dimension, net = false }: { force: Vector2
   const length = magnitude(force);
   return (
     <>
-      <div><dt>Fx</dt><dd><ForceValue value={force.x} digits={digits} /></dd></div>
-      {dimension === '2D' && <div><dt>Fy</dt><dd><ForceValue value={force.y} digits={digits} /></dd></div>}
-      <div className={net ? 'net-force' : undefined}>
-        <dt>Magnitud</dt><dd><ForceValue value={length} digits={digits} /></dd>
-      </div>
+      <ResultChip label="Fx"><ForceValue value={force.x} digits={digits} /></ResultChip>
+      {dimension === '2D' && <ResultChip label="Fy"><ForceValue value={force.y} digits={digits} /></ResultChip>}
+      <ResultChip label="Magnitud" highlighted={net}>
+        <ForceValue value={length} digits={digits} />
+      </ResultChip>
       {dimension === '1D' && (
-        <div><dt>Sentido</dt><dd>{force.x > 0 ? '+x →' : force.x < 0 ? '← −x' : '—'}</dd></div>
+        <ResultChip label="Sentido">{force.x > 0 ? '+x →' : force.x < 0 ? '← −x' : '—'}</ResultChip>
       )}
-      <div><dt>Ángulo</dt><dd>{length === 0 ? '—' : (Math.atan2(force.y, force.x) * 180 / Math.PI).toFixed(1) + '°'}</dd></div>
+      <ResultChip label="Ángulo">{length === 0 ? '—' : (Math.atan2(force.y, force.x) * 180 / Math.PI).toFixed(1) + '°'}</ResultChip>
     </>
   );
 }
@@ -42,10 +70,10 @@ export default function ForceResults({ result, selected, charges, dimension }: F
       <h2 id="results-title">Resultados</h2>
       {selected && (
         <section className="target" aria-label="Carga seleccionada">
-          <h3>q{selected.id}</h3>
+          <h3>Carga seleccionada <span className="result-charge" style={{ borderColor: chargeAppearance(selected).accent }}>q{selected.id}</span></h3>
           <dl className="measurements">
-            <div><dt>Carga</dt><dd>{selected.q > 0 ? '+' : ''}{selected.q} µC</dd></div>
-            <div><dt>Posición</dt><dd>{dimension === '1D' ? selected.x : <>({selected.x}, {selected.y})</>} m</dd></div>
+            <ResultChip label="Carga">{selected.q > 0 ? '+' : ''}{selected.q} µC</ResultChip>
+            <ResultChip label="Posición">{dimension === '1D' ? selected.x : <>({selected.x}, {selected.y})</>} m</ResultChip>
           </dl>
         </section>
       )}
@@ -61,13 +89,16 @@ export default function ForceResults({ result, selected, charges, dimension }: F
               const source = sources.get(sourceId);
               return (
                 <li key={sourceId}>
-                  <h3>Fuerza de q{sourceId} sobre q{selected.id}</h3>
+                  <h3>
+                    Fuerza de <span className="result-charge" style={{ borderColor: source && chargeAppearance(source).accent }}>q{sourceId}</span>
+                    {' '}sobre q{selected.id}
+                  </h3>
                   <dl className="measurements">
-                    <div><dt>Distancia</dt><dd>{formatLength(distance)} m</dd></div>
+                    <ResultChip label="Distancia">{formatLength(distance)} m</ResultChip>
                     {source && (
                       <>
-                        <div><dt>Δx</dt><dd>{formatLength(selected.x - source.x)} m</dd></div>
-                        {dimension === '2D' && <div><dt>Δy</dt><dd>{formatLength(selected.y - source.y)} m</dd></div>}
+                        <ResultChip label="Δx">{formatLength(selected.x - source.x)} m</ResultChip>
+                        {dimension === '2D' && <ResultChip label="Δy">{formatLength(selected.y - source.y)} m</ResultChip>}
                       </>
                     )}
                     <VectorChips force={force} digits={3} dimension={dimension} />
@@ -80,7 +111,7 @@ export default function ForceResults({ result, selected, charges, dimension }: F
       ) : (
         <p className="empty-results">Necesitas al menos dos cargas para calcular las fuerzas.</p>
       )}
-      <section className="net-summary" aria-label="Campo eléctrico">
+      <section className="field-placeholder" aria-label="Campo eléctrico">
         <h3>Campo eléctrico</h3>
         <p>Disponible en una etapa posterior.</p>
       </section>

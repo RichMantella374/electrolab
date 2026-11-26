@@ -1,3 +1,4 @@
+import type { PlanePalette } from './planePalette';
 import { formatLength } from '../geometry/segments';
 import type { Vector2 } from '../types/vectors';
 
@@ -8,13 +9,13 @@ type Connection = {
   kind: 'side' | 'diagonal' | 'selection';
 };
 
-export function drawConnections(ctx: CanvasRenderingContext2D, connections: readonly Connection[]) {
+export function drawConnections(ctx: CanvasRenderingContext2D, connections: readonly Connection[], palette: PlanePalette) {
   ctx.save();
   ctx.lineWidth = 1.25;
 
   for (const { start, end, kind } of connections) {
-    ctx.strokeStyle = kind === 'side' ? '#415269' : '#667b93';
-    ctx.setLineDash(kind === 'side' ? [] : kind === 'diagonal' ? [3, 4] : [6, 4]);
+    ctx.strokeStyle = palette.geometry;
+    ctx.setLineDash(kind === 'side' ? [7, 3] : kind === 'diagonal' ? [2, 5] : [5, 5]);
     ctx.beginPath();
     ctx.moveTo(start.x, start.y);
     ctx.lineTo(end.x, end.y);
@@ -27,6 +28,7 @@ export function drawConnections(ctx: CanvasRenderingContext2D, connections: read
 export function drawDistanceLabels(
   ctx: CanvasRenderingContext2D,
   connections: readonly Connection[],
+  palette: PlanePalette,
 ) {
   ctx.save();
   ctx.font = 'bold 15px Arial';
@@ -57,11 +59,11 @@ export function drawDistanceLabels(
     placed.push(bounds);
     ctx.beginPath();
     ctx.roundRect(bounds.x, bounds.y, width, height, 6);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = palette.chip;
     ctx.fill();
-    ctx.strokeStyle = '#a5b5c6';
+    ctx.strokeStyle = palette.chipBorder;
     ctx.stroke();
-    ctx.fillStyle = '#1f2933';
+    ctx.fillStyle = palette.text;
     ctx.fillText(text, bounds.x + width / 2, bounds.y + height / 2);
   }
 

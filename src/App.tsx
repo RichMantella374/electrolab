@@ -2,7 +2,8 @@ import { useState } from 'react';
 import ChargeEditor from './components/ChargeEditor';
 import ConfigurationSelector from './components/ConfigurationSelector';
 import type { Configuration, Dimension, GeometryEdge } from './geometry/presets';
-import type { ChargeStyle } from './canvas/drawCharges';
+import type { PlaneStyle } from './canvas/planePalette';
+import { chargeAppearance } from './types/chargeAppearance';
 import { hasPosition, validateConfiguration } from './validation/charges';
 import ForceResults from './components/ForceResults';
 import SimulationCanvas from './components/SimulationCanvas';
@@ -11,7 +12,7 @@ import { calculateForces } from './physics/coulomb';
 import './App.css';
 
 type InteractionMode = 'select' | 'place';
-type GeometryMode = 'layers' | 'selection' | 'hidden';
+type GeometryMode = 'layers' | 'selection';
 
 const initialCharges: Charge[] = [
   { id: 1, x: -3, y: 1, q: 2 },
@@ -27,20 +28,22 @@ function App() {
   // Solo el primer clic sobre una carga en el plano prepara su eliminacion.
   const [armedId, setArmedId] = useState<number | null>(null);
   const [dimension, setDimension] = useState<Dimension>('2D');
-  const [style, setStyle] = useState<ChargeStyle>('phet');
+  const [style, setStyle] = useState<PlaneStyle>('phet');
+  const [geometryVisible, setGeometryVisible] = useState(true);
   const [geometryMode, setGeometryMode] = useState<GeometryMode>('layers');
   const [edges, setEdges] = useState<GeometryEdge[]>([]);
   const [planeError, setPlaneError] = useState<string | null>(null);
   const [layers, setLayers] = useState({
-    connections: true, sides: true, diagonals: true, angles: false, distances: true, labels: true, magnitudes: true,
+    connections: true, sides: true, diagonals: true, angles: false, distances: true, vectors: true, labels: true, magnitudes: true,
   });
 
   const visibleLayers = {
     ...layers,
-    connections: geometryMode === 'selection' || (geometryMode === 'layers' && layers.connections),
-    sides: geometryMode === 'layers' && layers.sides,
-    diagonals: geometryMode === 'layers' && layers.diagonals,
-    angles: geometryMode === 'layers' && layers.angles,
+    magnitudes: layers.labels && layers.magnitudes,
+    connections: geometryVisible && (geometryMode === 'selection' || layers.connections),
+    sides: geometryVisible && geometryMode === 'layers' && layers.sides,
+    diagonals: geometryVisible && geometryMode === 'layers' && layers.diagonals,
+    angles: geometryVisible && geometryMode === 'layers' && layers.angles,
   };
 
   const selected = charges.find(charge => charge.id === selectedId);
@@ -185,16 +188,15 @@ function App() {
               </select>
             </label>
             <label>Estilo del plano
-              <select value={style} onChange={event => setStyle(event.target.value as ChargeStyle)}>
-                <option value="phet">Vista PhET</option>
-                <option value="exercise">Vista de ejercicios</option>
+              <select value={style} onChange={event => setStyle(event.target.value as PlaneStyle)}>
+                <option value="phet">PhET · Claro</option>
+                <option value="modern">Moderno · Oscuro</option>
               </select>
             </label>
             <label>Geometría
               <select value={geometryMode} onChange={event => setGeometryMode(event.target.value as GeometryMode)}>
                 <option value="layers">Según las capas</option>
                 <option value="selection">Solo selección</option>
-                <option value="hidden">Oculta</option>
               </select>
             </label>
           </div>
@@ -229,13 +231,33 @@ function App() {
                 </button>
               </div>
             </div>
-            <div className="canvas-frame">
+            <div className="layer-switches" role="group" aria-label="Controles rápidos del plano">
+              <button type="button" aria-pressed={geometryVisible} onClick={() => setGeometryVisible(value => !value)}>
+                Geometría
+              </button>
+              {([
+                ['distances', 'Distancias'],
+                ['vectors', 'Vectores de fuerza'],
+                ['labels', 'Etiquetas'],
+              ] as const).map(([key, text]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={layers[key]}
+                  onClick={() => setLayers(previous => ({ ...previous, [key]: !previous[key] }))}
+                >
+                  {text}
+                </button>
+              ))}
+            </div>
+            <div className="canvas-frame" data-plane-style={style}>
               <SimulationCanvas
                 charges={charges}
                 selected={selected}
                 edges={edges}
                 dimension={dimension}
                 style={style}
+                forceResult={forceResult}
                 layers={visibleLayers}
                 mode={mode}
                 onChargeClick={handleChargeClick}
@@ -251,13 +273,13 @@ function App() {
                     : 'Haz clic en un espacio libre del plano para colocar una carga.'}
               </p>
               <div className="layers" role="group" aria-label="Capas del plano">
-                {(Object.entries({ connections: 'Desde la selección', sides: 'Lados', diagonals: 'Diagonales', angles: 'Ángulos', distances: 'Distancias', labels: 'Identificadores', magnitudes: 'Magnitudes' }) as
+                {(Object.entries({ connections: 'Desde la selección', sides: 'Lados', diagonals: 'Diagonales', angles: 'Ángulos', magnitudes: 'Magnitudes' }) as
                   [keyof typeof layers, string][]).map(([key, label]) => (
                   <label key={key}>
                     <input
                       type="checkbox"
                       checked={visibleLayers[key]}
-                      disabled={geometryMode !== 'layers' && ['connections', 'sides', 'diagonals', 'angles'].includes(key)}
+                      disabled={key === 'magnitudes' ? !layers.labels : !geometryVisible || geometryMode !== 'layers'}
                       onChange={event => {
                         const checked = event.currentTarget.checked;
                         setLayers(previous => ({ ...previous, [key]: checked }));
@@ -268,9 +290,18 @@ function App() {
                 ))}
               </div>
             </div>
-            {geometryMode !== 'hidden' && (
-              <p className="geometry-note">Los segmentos son medidas geométricas. Las fuerzas se muestran en Resultados.</p>
-            )}
+            <ul className="plane-legend" aria-label="Leyenda del plano">
+              <li><i className="legend-dot positive-dot" aria-hidden="true" /> Positiva</li>
+              <li><i className="legend-dot negative-dot" aria-hidden="true" /> Negativa</li>
+              {geometryVisible && <li><i className="legend-line" aria-hidden="true" /> Geometría</li>}
+              {layers.vectors && (
+                <>
+                  <li><i className="legend-arrow" aria-hidden="true">→</i> Fuerza individual</li>
+                  <li><i className="legend-arrow net-arrow" aria-hidden="true">⟶</i> Fuerza neta</li>
+                </>
+              )}
+            </ul>
+            {layers.vectors && <p className="geometry-note">Las flechas comparten una escala visual. Los valores en newtons se muestran en Resultados.</p>}
           </section>
 
           <section className="charge-panel">
@@ -284,7 +315,7 @@ function App() {
                     aria-pressed={charge.id === selected?.id}
                     onClick={() => selectFromList(charge.id)}
                   >
-                    <strong>q{charge.id}</strong>
+                    <strong className="charge-id" style={{ borderColor: chargeAppearance(charge).accent }}>q{charge.id}</strong>
                     <span className={charge.q > 0 ? 'positive-value' : charge.q < 0 ? 'negative-value' : 'charge-position-value'}>
                       {charge.q > 0 ? '+' : ''}{charge.q} µC{charge.q === 0 && ' · Neutra'}
                     </span>

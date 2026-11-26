@@ -1,3 +1,4 @@
+import type { PlanePalette } from './planePalette';
 import type { vertexAngles } from '../geometry/segments';
 import { toCanvasPoint } from './viewport';
 import type { Viewport } from './viewport';
@@ -6,14 +7,15 @@ export function drawVertexAngles(
   ctx: CanvasRenderingContext2D,
   angles: ReturnType<typeof vertexAngles>,
   view: Viewport,
+  palette: PlanePalette,
 ) {
   ctx.save();
   ctx.font = 'bold 13px Arial';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineWidth = 4;
-  ctx.strokeStyle = '#ffffff';
-  ctx.fillStyle = '#415269';
+  ctx.strokeStyle = palette.chip;
+  ctx.fillStyle = palette.text;
 
   for (const { vertex, direction, degrees } of angles) {
     const point = toCanvasPoint(vertex, view);

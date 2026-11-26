@@ -1,11 +1,13 @@
 import type { Charge } from '../types/Charge';
 import type { Vector2 } from '../types/vectors';
+import { chargeAppearance } from '../types/chargeAppearance';
+import type { PlanePalette, PlaneStyle } from './planePalette';
 
-export type ChargeStyle = 'phet' | 'exercise';
+export const CHARGE_HIT_RADIUS = 23;
 
-type ChargeAppearance = {
+type ChargeOptions = {
   selectedId: number | undefined;
-  style: ChargeStyle;
+  style: PlaneStyle;
   labels: boolean;
   magnitudes: boolean;
 };
@@ -14,47 +16,59 @@ export function drawCharges(
   ctx: CanvasRenderingContext2D,
   charges: readonly Charge[],
   toCanvas: (charge: Charge) => Vector2,
-  { selectedId, style, labels, magnitudes }: ChargeAppearance,
+  palette: PlanePalette,
+  { selectedId, style, labels, magnitudes }: ChargeOptions,
 ) {
-  const palette = getComputedStyle(ctx.canvas);
-  const positive = palette.getPropertyValue('--positive').trim() || '#e34459';
-  const negative = palette.getPropertyValue('--negative').trim() || '#2973df';
-  const exercise = style === 'exercise';
-  const radius = exercise ? 14 : 16;
+  const modern = style === 'modern';
+  const radius = 15;
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
   for (const charge of charges) {
     const { x, y } = toCanvas(charge);
-    const color = charge.q > 0 ? positive : charge.q < 0 ? negative : '#526171';
+    const { body, accent, sign } = chargeAppearance(charge);
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fillStyle = exercise ? '#ffffff' : color;
+    ctx.fillStyle = body;
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = modern ? 10 : 4;
     ctx.fill();
-
-    if (exercise) {
-      ctx.strokeStyle = '#233044';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-    }
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = modern ? accent : body;
+    ctx.lineWidth = modern ? 1.5 : 2;
+    ctx.stroke();
 
     if (charge.id === selectedId) {
       ctx.beginPath();
       ctx.arc(x, y, radius + 5, 0, Math.PI * 2);
-      ctx.strokeStyle = '#1f2933';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = palette.text;
+      ctx.lineWidth = 1.5;
       ctx.stroke();
     }
 
-    ctx.fillStyle = exercise ? '#233044' : '#ffffff';
-    ctx.font = 'bold 19px Arial';
-    ctx.fillText(charge.q > 0 ? '+' : charge.q < 0 ? '−' : '0', x, y + 1);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 21px Arial';
+    ctx.fillText(sign, x, y + 1);
 
-    ctx.fillStyle = '#1f2933';
-    ctx.font = 'bold 14px Arial';
-    if (labels) ctx.fillText(`q${charge.id}`, x, y - radius - 11);
-    if (magnitudes) ctx.fillText(`${charge.q > 0 ? '+' : ''}${charge.q} µC`, x, y + radius + 11);
+    const id = labels ? `q${charge.id}` : '';
+    const value = magnitudes ? `${charge.q > 0 ? '+' : ''}${charge.q} µC` : '';
+    const label = [id, value].filter(Boolean).join(' · ');
+    if (!label) continue;
+
+    ctx.font = 'bold 13px Arial';
+    const width = Math.ceil(ctx.measureText(label).width) + 14;
+    const labelX = Math.min(ctx.canvas.width - width / 2 - 2, Math.max(width / 2 + 2, x));
+    const labelY = y >= 46 ? y - 33 : y + 33;
+    ctx.beginPath();
+    ctx.roundRect(labelX - width / 2, labelY - 10, width, 20, 5);
+    ctx.fillStyle = palette.chip;
+    ctx.fill();
+    ctx.strokeStyle = modern ? accent : palette.chipBorder;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = palette.text;
+    ctx.fillText(label, labelX, labelY);
   }
 
   ctx.restore();
