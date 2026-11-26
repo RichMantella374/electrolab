@@ -1,0 +1,7 @@
+warning: in the working copy of 'src/App.css', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/App.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/index.css', LF will be replaced by CRLF the next time Git touches it
+ src/App.css   | 227 [32m++++++++++++++++++++++++++++++++++++++++++[m[31m----------[m
+ src/App.tsx   | 252 [32m++++++++++++[m[31m----------------------------------------------[m
+ src/index.css |  24 [32m+++++[m[31m-[m
+ 3 files changed, 256 insertions(+), 247 deletions(-)
