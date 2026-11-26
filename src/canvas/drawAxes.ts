@@ -8,15 +8,15 @@ export function drawAxes(
   const centerY = height / 2;
   const palette = getComputedStyle(ctx.canvas);
   const background = ctx.createLinearGradient(0, 0, 0, height);
-  background.addColorStop(0, '#f5f9fd');
-  background.addColorStop(1, palette.getPropertyValue('--canvas').trim() || '#eaf1f8');
+  background.addColorStop(0, '#ffffff');
+  background.addColorStop(1, palette.getPropertyValue('--canvas').trim() || '#f7fafc');
 
   ctx.clearRect(0, 0, width, height);
   ctx.fillStyle = background;
   ctx.fillRect(0, 0, width, height);
 
   // Cuadricula
-  ctx.strokeStyle = palette.getPropertyValue('--grid').trim() || '#d2e1ee';
+  ctx.strokeStyle = palette.getPropertyValue('--grid').trim() || '#d9e2ec';
   ctx.lineWidth = 1;
 
   for (let x = centerX % scale; x <= width; x += scale) {
@@ -34,7 +34,7 @@ export function drawAxes(
   }
 
   // Ejes X e Y
-  ctx.strokeStyle = '#657b94';
+  ctx.strokeStyle = '#5b6b7a';
   ctx.lineWidth = 2;
 
   ctx.beginPath();
@@ -45,7 +45,7 @@ export function drawAxes(
   ctx.stroke();
 
   // Numeros de los ejes
-  ctx.fillStyle = '#3c536e';
+  ctx.fillStyle = '#1f2933';
   ctx.font = 'bold 13px Arial';
   ctx.textAlign = 'center';
 

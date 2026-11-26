@@ -2,22 +2,19 @@
   color-scheme: dark;
   font-family: system-ui, sans-serif;
   line-height: 1.5;
-  --background: #0b1220;
-  --background-secondary: #101b2d;
-  --panel: #17243a;
-  --panel-raised: #1d2e47;
-  --border: rgba(150, 180, 215, 0.16);
-  --text: #e9f2fc;
-  --text-muted: #96a8bf;
-  --accent: #5cd8f5;
-  --result: #5eead4;
-  --positive: #e34459;
-  --negative: #2973df;
-  --canvas: #eaf1f8;
-  --grid: #d2e1ee;
+  --background: #05070b;
+  --surface: #111720;
+  --border: #293342;
+  --text: #eaf2ff;
+  --text-muted: #a0adbf;
+  --accent: #91d8f7;
+  --result: #77edd8;
+  --positive: #e53950;
+  --negative: #256bff;
+  --canvas: #f7fafc;
+  --grid: #d9e2ec;
   color: var(--text);
-  background: radial-gradient(ellipse at top, #19324a 0%, transparent 58%),
-    linear-gradient(160deg, var(--background-secondary), var(--background));
+  background: var(--background);
 }
 
 * {

@@ -16,19 +16,24 @@ function App() {
   const [charges, setCharges] = useState<Charge[]>(initialCharges);
   const [sign, setSign] = useState<1 | -1>(1);
 
-  const forceResult = charges.length >= 2
-    ? calculateForces(charges, charges[0].id)
+  const [selectedId, setSelectedId] = useState<number | null>(initialCharges[0].id);
+  const [layers, setLayers] = useState({ connections: true, distances: true, labels: true });
+
+  const selected = charges.find(charge => charge.id === selectedId) ?? charges[0];
+  const forceResult = selected && charges.length >= 2
+    ? calculateForces(charges, selected.id)
     : null;
 
   function addChargeAt(x: number, y: number) {
-    setCharges((previous) => {
-      // No colocar dos cargas en la misma posicion
-      if (previous.some(c => c.x === x && c.y === y)) {
-        return previous;
-      }
+    const occupied = charges.find(charge => charge.x === x && charge.y === y);
+    if (occupied) {
+      setSelectedId(occupied.id);
+      return;
+    }
 
-      const nextId = Math.max(0, ...previous.map(c => c.id)) + 1;
-
+    setCharges(previous => {
+      if (previous.some(charge => charge.x === x && charge.y === y)) return previous;
+      const nextId = Math.max(0, ...previous.map(charge => charge.id)) + 1;
       return [...previous, { id: nextId, x, y, q: sign }];
     });
   }
@@ -38,48 +43,89 @@ function App() {
       <header className="app-header">
         <div>
           <h1>ElectroLab</h1>
-          <p>Simulador de cargas eléctricas y campos</p>
+          <p>Simulador de electrostática</p>
         </div>
         <div className="toolbar">
-          <button type="button" onClick={() => setCharges([])}>Limpiar plano</button>
-          <button type="button" onClick={() => setCharges(initialCharges)}>Restaurar ejemplo</button>
+          <button type="button" onClick={() => { setCharges([]); setSelectedId(null); }}>
+            Limpiar plano
+          </button>
+          <button type="button" onClick={() => {
+            setCharges(initialCharges);
+            setSelectedId(initialCharges[0].id);
+          }}>
+            Restaurar ejemplo
+          </button>
         </div>
       </header>
 
       <main className="lab-layout">
-        <section className="panel charge-panel">
-          <h2>Cargas</h2>
-          <div className="toolbar charge-tools">
-            <button type="button" className="positive" aria-pressed={sign === 1} onClick={() => setSign(1)}>
-              + Carga positiva
-            </button>
-            <button type="button" className="negative" aria-pressed={sign === -1} onClick={() => setSign(-1)}>
-              − Carga negativa
-            </button>
-          </div>
-          <h3>Cargas del sistema ({charges.length})</h3>
-          <ul className="charge-list">
-            {charges.map((charge) => (
-              <li className="charge-item" key={charge.id}>
-                <strong>q{charge.id}</strong>
-                <span className={charge.q > 0 ? 'positive-value' : 'negative-value'}>
-                  {charge.q > 0 ? '+' : ''}{charge.q} µC
-                </span>
-                <span className="charge-position">({charge.x}, {charge.y}) m</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <div className="workspace">
+          <section aria-labelledby="plane-title">
+            <div className="plane-toolbar">
+              <h2 id="plane-title">Plano cartesiano</h2>
+              <div className="toolbar" aria-label="Signo de la nueva carga" role="group">
+                <button type="button" className="positive" aria-pressed={sign === 1} onClick={() => setSign(1)}>
+                  + Positiva
+                </button>
+                <button type="button" className="negative" aria-pressed={sign === -1} onClick={() => setSign(-1)}>
+                  − Negativa
+                </button>
+              </div>
+            </div>
+            <div className="canvas-frame">
+              <SimulationCanvas
+                charges={charges}
+                selected={selected}
+                contributions={forceResult?.contributions}
+                layers={layers}
+                onPositionClick={addChargeAt}
+              />
+            </div>
+            <div className="plane-footer">
+              <p>Haz clic para agregar o seleccionar una carga.</p>
+              <div className="layers" role="group" aria-label="Capas del plano">
+                {(Object.entries({ connections: 'Conexiones', distances: 'Distancias', labels: 'Etiquetas' }) as
+                  [keyof typeof layers, string][]).map(([key, label]) => (
+                  <label key={key}>
+                    <input
+                      type="checkbox"
+                      checked={layers[key]}
+                      onChange={event => {
+                        const checked = event.currentTarget.checked;
+                        setLayers(previous => ({ ...previous, [key]: checked }));
+                      }}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          </section>
 
-        <section className="panel simulation-panel">
-          <h2>Plano cartesiano</h2>
-          <div className="canvas-frame">
-            <SimulationCanvas charges={charges} onPositionClick={addChargeAt} />
-          </div>
-          <p>Haz clic en el plano para agregar una carga.</p>
-        </section>
+          <section className="charge-panel">
+            <h2>Cargas ({charges.length})</h2>
+            <ul className="charge-list">
+              {charges.map(charge => (
+                <li key={charge.id}>
+                  <button
+                    type="button"
+                    className="charge-item"
+                    aria-pressed={charge.id === selected?.id}
+                    onClick={() => setSelectedId(charge.id)}
+                  >
+                    <strong>q{charge.id}</strong>
+                    <span className={charge.q > 0 ? 'positive-value' : 'negative-value'}>
+                      {charge.q > 0 ? '+' : ''}{charge.q} µC
+                    </span>
+                    <span className="charge-position">({charge.x}, {charge.y}) m</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
 
-        <ForceResults result={forceResult} targetId={charges[0]?.id} />
+        <ForceResults result={forceResult} selected={selected} charges={charges} />
       </main>
     </div>
   );
