@@ -254,3 +254,43 @@
     transition: none;
   }
 }
+
+
+/* Controles de zoom y exportacion del plano */
+.canvas-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 12px 12px 0 0;
+}
+.canvas-actions button {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 6px 11px;
+  color: var(--text);
+  background: #1b2736;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.canvas-actions button:hover {
+  border-color: var(--accent);
+}
+.zoom-readout {
+  color: var(--text-muted);
+  font: 0.8rem ui-monospace, Consolas, monospace;
+  min-width: 42px;
+  text-align: center;
+}
+.canvas-frame canvas {
+  border-radius: 0 0 13px 13px;
+  touch-action: none;
+}
+.toolbar .select-mode[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+}
