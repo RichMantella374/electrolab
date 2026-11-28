@@ -1,3 +1,4 @@
+import type { CanvasLabels } from './canvasLabels';
 import type { Charge } from '../types/Charge';
 import type { Vector2 } from '../types/vectors';
 import { chargeAppearance } from '../types/chargeAppearance';
@@ -19,6 +20,7 @@ export function drawCharges(
   charges: readonly Charge[],
   toCanvas: (charge: Charge) => Vector2,
   palette: PlanePalette,
+  annotations: CanvasLabels,
   { selectedId, draggingId, rejected, style, labels, magnitudes }: ChargeOptions,
 ) {
   const modern = style === 'modern';
@@ -29,6 +31,7 @@ export function drawCharges(
 
   for (const charge of charges) {
     const { x, y } = toCanvas(charge);
+    annotations.reserve({ x, y }, 22);
     const { body, accent, sign } = chargeAppearance(charge);
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
@@ -57,21 +60,12 @@ export function drawCharges(
     const id = labels ? `q${charge.id}` : '';
     const value = magnitudes ? `${charge.q > 0 ? '+' : ''}${charge.q} µC` : '';
     const label = [id, value].filter(Boolean).join(' · ');
-    if (!label) continue;
-
-    ctx.font = 'bold 13px Arial';
-    const width = Math.ceil(ctx.measureText(label).width) + 14;
-    const labelX = Math.min(ctx.canvas.width - width / 2 - 2, Math.max(width / 2 + 2, x));
-    const labelY = y >= 46 ? y - 33 : y + 33;
-    ctx.beginPath();
-    ctx.roundRect(labelX - width / 2, labelY - 10, width, 20, 5);
-    ctx.fillStyle = palette.chip;
-    ctx.fill();
-    ctx.strokeStyle = modern ? accent : palette.chipBorder;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.fillStyle = palette.text;
-    ctx.fillText(label, labelX, labelY);
+    if (label && annotations.visible({ x, y })) {
+      annotations.add({
+        text: label, priority: charge.id === selectedId ? 7 : 6,
+        positions: [-37, 37, -56, 56].map(offset => ({ x, y: y + offset })),
+      });
+    }
   }
 
   ctx.restore();

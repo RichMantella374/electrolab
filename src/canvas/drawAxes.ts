@@ -1,3 +1,4 @@
+import type { CanvasLabels } from './canvasLabels';
 import type { PlanePalette } from './planePalette';
 import type { Dimension } from '../geometry/presets';
 import type { Viewport } from './viewport';
@@ -9,6 +10,7 @@ export function drawAxes(
   view: Viewport,
   dimension: Dimension,
   palette: PlanePalette,
+  labels: CanvasLabels,
 ) {
   const { originX, originY, scale } = view;
   const background = ctx.createLinearGradient(0, 0, 0, height);
@@ -50,9 +52,9 @@ export function drawAxes(
   }
   ctx.stroke();
 
-  ctx.fillStyle = palette.text;
-  ctx.font = 'bold 13px Arial';
-  ctx.textAlign = 'center';
+  function label(text: string, x: number, y: number, axis = false) {
+    labels.add({ text, positions: [{ x, y }], priority: axis ? 8 : 1, size: 14, plain: !axis });
+  }
 
   const minX = Math.ceil((0 - originX) / step);
   const maxX = Math.floor((width - originX) / step);
@@ -60,7 +62,7 @@ export function drawAxes(
     const meters = i * stepMeters;
     if (meters !== 0 && originY >= 0 && originY <= height) {
       const px = originX + i * step;
-      ctx.fillText(String(meters), px, Math.min(height - 8, Math.max(16, originY + 18)));
+      label(String(meters), px, originY + 20);
     }
   }
   const minY = Math.ceil((originY - height) / step);
@@ -69,10 +71,10 @@ export function drawAxes(
     const meters = i * stepMeters;
     if (meters !== 0 && originX >= 0 && originX <= width) {
       const py = originY - i * step;
-      ctx.fillText(String(meters), Math.min(width - 22, Math.max(22, originX - 17)), py + 4);
+      label(String(meters), originX - 20, py + 4);
     }
   }
 
-  ctx.fillText('x (m)', width - 28, Math.min(height - 12, Math.max(20, originY - 12)));
-  if (dimension === '2D') ctx.fillText('y (m)', Math.min(width - 30, Math.max(30, originX + 28)), 18);
+  label('x (m)', width - 34, originY - 17, true);
+  if (dimension === '2D') label('y (m)', originX + 34, 20, true);
 }

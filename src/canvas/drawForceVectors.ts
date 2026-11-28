@@ -1,3 +1,5 @@
+import { vectorLabelPositions } from './canvasLabels';
+import type { CanvasLabels } from './canvasLabels';
 import type { calculateForces } from '../physics/coulomb';
 import type { Vector2 } from '../types/vectors';
 import { magnitude } from '../types/vectors';
@@ -28,6 +30,7 @@ export function drawForceVectors(
   origin: Vector2,
   result: ReturnType<typeof calculateForces>,
   palette: PlanePalette,
+  labels: CanvasLabels,
 ) {
   ctx.save();
   ctx.lineCap = 'round';
@@ -58,17 +61,13 @@ export function drawForceVectors(
     ctx.strokeStyle = color;
     ctx.stroke();
 
-    if (length < 20) continue;
-    const side = net || lane < 0 ? -1 : 1;
-    const tx = end.x - x * 9 - y * side * 10;
-    const ty = end.y - y * 9 + x * side * 10;
-    ctx.font = net ? 'bold 15px Arial' : 'bold 12px Arial';
-    ctx.textAlign = x < -0.25 ? 'left' : x > 0.25 ? 'right' : 'center';
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = palette.chip;
-    ctx.strokeText(label, tx, ty);
-    ctx.fillStyle = color;
-    ctx.fillText(label, tx, ty);
+    if (length >= 20 && (labels.visible(start) || labels.visible(end))) {
+      labels.add({
+        text: label, color, priority: net ? 5 : 2, size: net ? 17 : 15,
+        vector: { origin: start, direction: { x, y } },
+        positions: vectorLabelPositions(start, end, { x, y }, net || lane < 0 ? -1 : 1),
+      });
+    }
   }
 
   ctx.restore();

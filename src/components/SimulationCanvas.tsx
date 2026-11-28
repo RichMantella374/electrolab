@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { backgroundDragViewport, beginPointerDrag, elementDragPosition, updatePointerDrag } from '../canvas/pointerDrag';
 import type { PointerDrag } from '../canvas/pointerDrag';
@@ -23,8 +23,8 @@ import type { GeometryLayers } from '../geometry/segments';
 import type { Dimension, GeometryEdge } from '../geometry/presets';
 import type { Charge } from '../types/Charge';
 
-const WIDTH = 900;
-const HEIGHT = 560;
+import { canvasResolution, clientToPlane, PLANE_WIDTH as WIDTH, PLANE_HEIGHT as HEIGHT } from '../canvas/canvasResolution';
+import { createCanvasLabels } from '../canvas/canvasLabels';
 
 type SimulationCanvasProps = {
   charges: readonly Charge[];
@@ -58,18 +58,52 @@ export default function SimulationCanvas({
   const [dragging, setDragging] = useState<ActiveDrag | null>(null);
   const [hovering, setHovering] = useState(false);
   const [view, setView] = useState<Viewport>(DEFAULT_VIEWPORT);
+  const [display, setDisplay] = useState({ width: WIDTH, height: HEIGHT, density: 1 });
   const rejected = dragging?.kind !== 'background' && dragging !== null && dragError !== null;
 
   useEffect(() => () => {
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
   }, []);
 
-  useEffect(() => {
-    const ctx = canvasRef.current?.getContext('2d');
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    let densityQuery: MediaQueryList | undefined;
+
+    function measure() {
+      const rect = canvas!.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const density = window.devicePixelRatio || 1;
+      setDisplay(previous => previous.width === rect.width && previous.height === rect.height && previous.density === density
+        ? previous : { width: rect.width, height: rect.height, density });
+    }
+
+    function trackDensity() {
+      densityQuery?.removeEventListener('change', trackDensity);
+      densityQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+      densityQuery.addEventListener('change', trackDensity);
+      measure();
+    }
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(canvas);
+    trackDensity();
+    return () => {
+      observer.disconnect();
+      densityQuery?.removeEventListener('change', trackDensity);
+    };
+  }, []);
+
+  const drawScene = useCallback((canvas: HTMLCanvasElement, width: number, height: number) => {
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    ctx.setTransform(width / WIDTH, 0, 0, height / HEIGHT, 0, 0);
     const palette = planePalettes[style];
-    drawAxes(ctx, WIDTH, HEIGHT, view, dimension, palette);
+    const annotations = createCanvasLabels(ctx, palette, Math.min(1.95, Math.max(1, 650 / display.width)));
+    drawAxes(ctx, WIDTH, HEIGHT, view, dimension, palette, annotations);
     const toCanvas = (charge: Charge) => toCanvasPoint(charge, view);
     const segments = geometrySegments(charges, selected, edges, layers).map(segment => ({
       ...segment,
@@ -78,18 +112,26 @@ export default function SimulationCanvas({
     }));
 
     drawConnections(ctx, segments, palette);
-    if (layers.angles) drawVertexAngles(ctx, vertexAngles(charges, edges), view, palette);
+    if (layers.angles) drawVertexAngles(vertexAngles(charges, edges), view, annotations);
     if (selected && forceResult && layers.vectors) {
-      drawForceVectors(ctx, toCanvas(selected), forceResult, palette);
+      drawForceVectors(ctx, toCanvas(selected), forceResult, palette, annotations);
     }
-    if (layers.distances) drawDistanceLabels(ctx, segments, palette);
+    if (layers.distances) drawDistanceLabels(segments, annotations);
     drawFieldMeasurements(ctx, measurements, selectedPointId, fieldLayers, point => toCanvasPoint(point, view), palette,
-      dragging?.kind === 'point' ? dragging.id : undefined, rejected);
-    drawCharges(ctx, charges, toCanvas, palette, {
+      annotations, display.width / WIDTH, dragging?.kind === 'point' ? dragging.id : undefined, rejected);
+    drawCharges(ctx, charges, toCanvas, palette, annotations, {
       selectedId: selected?.id, style, ...layers,
       draggingId: dragging?.kind === 'charge' ? dragging.id : undefined, rejected,
     });
-  }, [charges, selected, edges, dimension, style, forceResult, layers, view, measurements, selectedPointId, fieldLayers, dragging, rejected]);
+    annotations.paint();
+  }, [charges, selected, edges, dimension, style, forceResult, layers, view, measurements, selectedPointId, fieldLayers, dragging, rejected, display.width]);
+
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const buffer = canvasResolution(display.width, display.height, display.density);
+    drawScene(canvas, buffer.width, buffer.height);
+  }, [display, drawScene]);
 
   // Usamos un listener no pasivo para impedir que la rueda desplace la pagina.
   useEffect(() => {
@@ -99,9 +141,7 @@ export default function SimulationCanvas({
     function onWheel(event: WheelEvent) {
       event.preventDefault();
       if (dragRef.current) return;
-      const rect = canvas!.getBoundingClientRect();
-      const x = (event.clientX - rect.left) * WIDTH / rect.width;
-      const y = (event.clientY - rect.top) * HEIGHT / rect.height;
+      const { x, y } = clientToPlane(event.clientX, event.clientY, canvas!.getBoundingClientRect());
       const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12;
       setView(previous => zoomViewport(previous, x, y, factor));
     }
@@ -114,10 +154,7 @@ export default function SimulationCanvas({
     const rect = event.currentTarget.getBoundingClientRect();
     return {
       client: { x: event.clientX, y: event.clientY },
-      canvas: {
-        x: (event.clientX - rect.left) * WIDTH / rect.width,
-        y: (event.clientY - rect.top) * HEIGHT / rect.height,
-      },
+      canvas: clientToPlane(event.clientX, event.clientY, rect),
     };
   }
 
@@ -220,7 +257,10 @@ export default function SimulationCanvas({
   function savePng() {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    canvas.toBlob(blob => {
+    const image = document.createElement('canvas');
+    const width = Math.max(WIDTH, canvas.width);
+    drawScene(image, width, Math.round(width * HEIGHT / WIDTH));
+    image.toBlob(blob => {
       if (!blob) return;
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');

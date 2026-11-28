@@ -1,3 +1,4 @@
+import type { CanvasLabels } from './canvasLabels';
 import type { PlanePalette } from './planePalette';
 import { formatLength } from '../geometry/segments';
 import type { Vector2 } from '../types/vectors';
@@ -25,47 +26,20 @@ export function drawConnections(ctx: CanvasRenderingContext2D, connections: read
   ctx.restore();
 }
 
-export function drawDistanceLabels(
-  ctx: CanvasRenderingContext2D,
-  connections: readonly Connection[],
-  palette: PlanePalette,
-) {
-  ctx.save();
-  ctx.font = 'bold 15px Arial';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const height = 24;
-  const placed: { x: number; y: number; width: number }[] = [];
-
+export function drawDistanceLabels(connections: readonly Connection[], labels: CanvasLabels) {
   for (const { start, end, distance } of connections) {
-    const text = `${formatLength(distance)} m`;
-    const width = Math.ceil(ctx.measureText(text).width) + 16;
     const dx = end.x - start.x;
     const dy = end.y - start.y;
     const length = Math.hypot(dx, dy);
-    const midX = (start.x + end.x) / 2;
-    const midY = (start.y + end.y) / 2;
-    if (length === 0 || midX < 0 || midX > ctx.canvas.width || midY < 0 || midY > ctx.canvas.height) continue;
-    const candidates = [15, -15, 40, -40].map(offset => ({
-      x: Math.max(3, Math.min(ctx.canvas.width - width - 3, midX - dy / length * offset - width / 2)),
-      y: Math.max(3, Math.min(ctx.canvas.height - height - 3, midY + dx / length * offset - height / 2)),
-      width,
-    }));
-    const bounds = candidates.find(candidate => !placed.some(other =>
-      candidate.x < other.x + other.width + 3 && candidate.x + width + 3 > other.x &&
-      candidate.y < other.y + height + 3 && candidate.y + height + 3 > other.y
-    )) ?? candidates[0];
-
-    placed.push(bounds);
-    ctx.beginPath();
-    ctx.roundRect(bounds.x, bounds.y, width, height, 6);
-    ctx.fillStyle = palette.chip;
-    ctx.fill();
-    ctx.strokeStyle = palette.chipBorder;
-    ctx.stroke();
-    ctx.fillStyle = palette.text;
-    ctx.fillText(text, bounds.x + width / 2, bounds.y + height / 2);
+    const mid = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+    if (!length || !labels.visible(mid)) continue;
+    labels.add({
+      text: `${formatLength(distance)} m`,
+      priority: 3,
+      positions: [20, -20, 38, -38].flatMap(offset => [0, -0.2, 0.2].map(t => ({
+        x: mid.x - dy / length * offset + t * dx,
+        y: mid.y + dx / length * offset + t * dy,
+      }))),
+    });
   }
-
-  ctx.restore();
 }

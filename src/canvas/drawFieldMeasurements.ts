@@ -1,8 +1,10 @@
+import { vectorLabelPositions } from './canvasLabels';
+import type { CanvasLabels } from './canvasLabels';
 import type { FieldLayers, FieldMeasurement } from '../types/MeasurementPoint';
 import type { Vector2 } from '../types/vectors';
 import type { PlanePalette } from './planePalette';
 
-export const MEASUREMENT_HIT_RADIUS = 12;
+export const MEASUREMENT_HIT_RADIUS = 17;
 
 export function drawFieldMeasurements(
   ctx: CanvasRenderingContext2D,
@@ -11,6 +13,8 @@ export function drawFieldMeasurements(
   layers: FieldLayers,
   project: (point: Vector2) => Vector2,
   palette: PlanePalette,
+  annotations: CanvasLabels,
+  symbolScale: number,
   draggingId?: number,
   rejected = false,
 ) {
@@ -61,44 +65,55 @@ export function drawFieldMeasurements(
     ctx.lineWidth = total ? 3 : 1.75;
     ctx.stroke();
 
-    if (length >= 32) {
-      const side = total || lane < 0 ? -1 : 1;
-      const labelX = endX - 16 * ux - 10 * side * uy;
-      const labelY = endY - 16 * uy + 10 * side * ux;
-      ctx.font = total ? 'bold 13px Arial' : '12px Arial';
-      ctx.strokeStyle = palette.chip;
-      ctx.lineWidth = 4;
-      ctx.strokeText(label, labelX, labelY);
-      ctx.fillStyle = color;
-      ctx.fillText(label, labelX, labelY);
+    const start = { x: startX, y: startY };
+    const end = { x: endX, y: endY };
+    if (length >= 32 && (annotations.visible(start) || annotations.visible(end))) {
+      annotations.add({
+        text: label, color, priority: total ? 4 : 2, size: 15,
+        vector: { origin: start, direction: { x: ux, y: uy } },
+        positions: vectorLabelPositions(start, end, { x: ux, y: uy }, total || lane < 0 ? -1 : 1),
+      });
     }
   }
 
   for (const { point } of measurements) {
     const { x, y } = project(point);
     const dragging = point.id === draggingId;
-    const radius = dragging ? 11 : point.id === selectedId ? 9 : 7;
+    const selected = point.id === selectedId;
+    const radius = dragging ? 14 : 12;
+    annotations.reserve({ x, y }, radius + (selected ? 7 : 2));
+    if (selected || dragging) {
+      ctx.beginPath();
+      ctx.arc(x, y, radius + 5, 0, 2 * Math.PI);
+      ctx.strokeStyle = dragging && rejected ? palette.dragRejected : palette.fieldTotal;
+      ctx.lineWidth = dragging ? 3 : 1.5;
+      ctx.stroke();
+    }
     ctx.beginPath();
     ctx.moveTo(x, y - radius);
     ctx.lineTo(x + radius, y);
     ctx.lineTo(x, y + radius);
     ctx.lineTo(x - radius, y);
     ctx.closePath();
-    ctx.fillStyle = palette.chip;
+    ctx.fillStyle = '#ffd078';
     ctx.fill();
     ctx.strokeStyle = dragging && rejected ? palette.dragRejected : palette.fieldTotal;
     ctx.lineWidth = point.id === selectedId ? 3 : 2;
     ctx.stroke();
 
-    if (layers.labels) {
-      const label = `P${point.id}`;
-      const labelY = y >= 22 ? y - 16 : y + 16;
-      ctx.font = 'bold 14px Arial';
-      ctx.strokeStyle = palette.chip;
-      ctx.lineWidth = 4;
-      ctx.strokeText(label, x, labelY);
-      ctx.fillStyle = palette.fieldTotal;
-      ctx.fillText(label, x, labelY);
+    if (symbolScale >= 0.54) {
+      ctx.font = 'bold 14px system-ui, sans-serif';
+      ctx.fillStyle = '#312317';
+      ctx.fillText('P', x, y);
+    }
+
+    if (layers.labels && annotations.visible({ x, y })) {
+      annotations.add({
+        text: `P${point.id}`, color: palette.fieldTotal, priority: selected ? 7 : 6,
+        positions: [-34, 34, -51, 51].flatMap(offset => [
+          { x, y: y + offset }, { x: x + offset, y },
+        ]),
+      });
     }
   }
 

@@ -272,12 +272,19 @@ function App() {
                 <option value="2D">2D · Plano XY</option>
               </select>
             </label>
-            <label>Estilo del plano
-              <select value={style} onChange={event => setStyle(event.target.value as PlaneStyle)}>
-                <option value="phet">PhET · Claro</option>
-                <option value="modern">Moderno · Oscuro</option>
-              </select>
-            </label>
+            <fieldset className="plane-style">
+              <legend>Estilo del plano</legend>
+              <div className="plane-style-options" data-style={style}>
+                <label>
+                  <input type="radio" name="plane-style" value="phet" checked={style === 'phet'} onChange={() => setStyle('phet')} />
+                  <span><i aria-hidden="true">☀</i> PhET · Claro</span>
+                </label>
+                <label>
+                  <input type="radio" name="plane-style" value="modern" checked={style === 'modern'} onChange={() => setStyle('modern')} />
+                  <span><i aria-hidden="true">☾</i> Moderno · Oscuro</span>
+                </label>
+              </div>
+            </fieldset>
             <label>Geometría
               <select value={geometryMode} onChange={event => setGeometryMode(event.target.value as GeometryMode)}>
                 <option value="layers">Según las capas</option>
@@ -410,7 +417,7 @@ function App() {
               <li><i className="legend-dot positive-dot" aria-hidden="true" /> Positiva</li>
               <li><i className="legend-dot negative-dot" aria-hidden="true" /> Negativa</li>
               {points.length > 0 && (
-                <li className="field-legend"><i className="legend-arrow" aria-hidden="true">◇ →</i> Punto y campo (N/C)</li>
+                <li className="field-legend"><i className="point-icon" aria-hidden="true"><span>P</span></i> Punto de medición · Campo (N/C)</li>
               )}
               {geometryVisible && <li><i className="legend-line" aria-hidden="true" /> Geometría</li>}
               {layers.vectors && (
@@ -471,10 +478,8 @@ function App() {
           <ConfigurationSelector onLoad={loadConfiguration} />
         </div>
 
-        <div className="results-stack">
-          <ForceResults result={forceResult} selected={selected} charges={charges} dimension={dimension} />
-          <FieldResults measurements={measurements} selectedId={selectedPointId} dimension={dimension} onSelect={selectPoint} />
-        </div>
+        <FieldResults measurements={measurements} selectedId={selectedPointId} dimension={dimension} onSelect={selectPoint} />
+        <ForceResults result={forceResult} selected={selected} charges={charges} dimension={dimension} />
       </main>
     </div>
   );

@@ -52,7 +52,7 @@ export default function ForceResults({ result, selected, charges, dimension }: F
 
   return (
     <aside className="results-panel" aria-labelledby="results-title">
-      <h2 id="results-title">Resultados</h2>
+      <h2 id="results-title">Fuerzas <span className="panel-unit">N</span></h2>
       {selected && (
         <section className="target" aria-label="Carga seleccionada">
           <h3>Carga seleccionada <span className="result-charge" style={{ borderColor: chargeAppearance(selected).accent }}>q{selected.id}</span></h3>

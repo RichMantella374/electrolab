@@ -29,13 +29,13 @@ export default function FieldResults({ measurements, selectedId, dimension, onSe
 }) {
   return (
     <section className="results-panel field-results" aria-labelledby="field-results-title">
-      <h2 id="field-results-title">Campo eléctrico</h2>
+      <h2 id="field-results-title">Campo eléctrico <span className="panel-unit">N/C</span></h2>
       {!measurements.length && <p className="empty-results">Usa «Medir campo» para agregar puntos de observación.</p>}
       {measurements.map(({ point, result }) => (
         <section key={point.id} className="net-summary">
           <button type="button" className="charge-item field-point-button" aria-pressed={selectedId === point.id}
             onClick={() => onSelect(point.id)}>
-            <strong>P{point.id}</strong>
+            <strong><i className="point-icon" aria-hidden="true"><span>P</span></i> P{point.id}</strong>
             <span>{dimension === '1D' ? `x = ${formatLength(point.x)}` : `(${formatLength(point.x)}, ${formatLength(point.y)})`} m</span>
           </button>
           {result.ok ? (
