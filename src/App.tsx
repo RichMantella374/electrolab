@@ -1,4 +1,10 @@
 import { useState } from 'react';
+import FieldResults from './components/FieldResults';
+import MeasurementEditor from './components/MeasurementEditor';
+import { calculateElectricField } from './physics/electricField';
+import { validateMeasurement, validateMeasurements } from './validation/measurements';
+import type { FieldLayers, MeasurementPoint } from './types/MeasurementPoint';
+import type { Vector2 } from './types/vectors';
 import ChargeEditor from './components/ChargeEditor';
 import ConfigurationSelector from './components/ConfigurationSelector';
 import type { Configuration, Dimension, GeometryEdge } from './geometry/presets';
@@ -11,7 +17,7 @@ import type { Charge } from './types/Charge';
 import { calculateForces } from './physics/coulomb';
 import './App.css';
 
-type InteractionMode = 'select' | 'place';
+type InteractionMode = 'select' | 'place' | 'measure';
 type GeometryMode = 'layers' | 'selection';
 
 const initialCharges: Charge[] = [
@@ -33,6 +39,10 @@ function App() {
   const [geometryMode, setGeometryMode] = useState<GeometryMode>('layers');
   const [edges, setEdges] = useState<GeometryEdge[]>([]);
   const [planeError, setPlaneError] = useState<string | null>(null);
+  const [points, setPoints] = useState<MeasurementPoint[]>([]);
+  const [selectedPointId, setSelectedPointId] = useState<number | null>(null);
+  const [nextPointId, setNextPointId] = useState(1);
+  const [fieldLayers, setFieldLayers] = useState<FieldLayers>({ individual: false, total: true, labels: true });
   const [layers, setLayers] = useState({
     connections: true, sides: true, diagonals: true, angles: false, distances: true, vectors: true, labels: true, magnitudes: true,
   });
@@ -50,6 +60,40 @@ function App() {
   const forceResult = selected && charges.length >= 2
     ? calculateForces(charges, selected.id)
     : null;
+
+  const measurements = points.map(point => ({ point, result: calculateElectricField(charges, point) }));
+  const selectedPoint = points.find(point => point.id === selectedPointId);
+
+  function selectPoint(id: number) {
+    setSelectedPointId(id);
+    setMode('measure');
+    setArmedId(null);
+    setPlaneError(null);
+  }
+
+  function savePoint(position: Vector2, id?: number) {
+    const point = { ...position, y: dimension === '1D' ? 0 : position.y, id: id ?? nextPointId };
+    const error = validateMeasurement(point, charges);
+    if (error) return error;
+    if (points.some(other => other.id !== id && other.x === point.x && other.y === point.y)) {
+      return 'Ya existe un punto de medición en esas coordenadas.';
+    }
+
+    if (id === undefined) {
+      setPoints(previous => [...previous, point]);
+      setNextPointId(nextPointId + 1);
+    } else {
+      setPoints(previous => previous.map(other => other.id === id ? point : other));
+    }
+    selectPoint(point.id);
+    return null;
+  }
+
+  function deletePoint(id: number) {
+    setPoints(previous => previous.filter(point => point.id !== id));
+    setSelectedPointId(null);
+    setPlaneError(null);
+  }
 
   function choosePlacement(nextSign: 1 | -1) {
     setSign(nextSign);
@@ -84,6 +128,10 @@ function App() {
   }
 
   function handlePositionClick(x: number, y: number) {
+    if (mode === 'measure') {
+      setPlaneError(savePoint({ x, y }));
+      return;
+    }
     setArmedId(null);
 
     if (mode === 'select') {
@@ -95,7 +143,7 @@ function App() {
     if (hasPosition(charges, x, positionY)) return;
     const nextId = Math.max(0, ...charges.map(charge => charge.id)) + 1;
     const next = [...charges, { id: nextId, x, y: positionY, q: sign }];
-    const error = validateConfiguration(next);
+    const error = validateConfiguration(next) ?? validateMeasurements(points, next);
     setPlaneError(error);
     if (!error) setCharges(next);
   }
@@ -108,6 +156,9 @@ function App() {
 
   function clearPlane() {
     setCharges([]);
+    setPoints([]);
+    setSelectedPointId(null);
+    setNextPointId(1);
     setEdges([]);
     setPlaneError(null);
     setSelectedId(null);
@@ -116,9 +167,16 @@ function App() {
   }
 
   function loadConfiguration(configuration: Configuration) {
-    const error = validateConfiguration(configuration.charges);
+    const projectedPoints = configuration.dimension === '1D'
+      ? points.map(point => ({ ...point, y: 0 }))
+      : points;
+    const error = validateConfiguration(configuration.charges) ?? validateMeasurements(projectedPoints, configuration.charges);
     if (error) return error;
 
+    if (configuration.dimension === '1D' && points.some(point => point.y !== 0) &&
+      !window.confirm('Esta configuración moverá los puntos de medición al eje X. ¿Continuar?')) return null;
+
+    setPoints(projectedPoints);
     setCharges(configuration.charges);
     setDimension(configuration.dimension);
     setEdges(configuration.edges);
@@ -130,23 +188,25 @@ function App() {
   }
 
   function restoreExample() {
-    loadConfiguration({ charges: initialCharges, dimension: '2D', edges: [] });
+    setPlaneError(loadConfiguration({ charges: initialCharges, dimension: '2D', edges: [] }));
   }
 
   function changeDimension(next: Dimension) {
     if (next === dimension) return;
-    if (next === '1D' && charges.some(charge => charge.y !== 0)) {
+    if (next === '1D' && (charges.some(charge => charge.y !== 0) || points.some(point => point.y !== 0))) {
       const projected = charges.map(charge => ({ ...charge, y: 0 }));
-      const error = validateConfiguration(projected);
+      const projectedPoints = points.map(point => ({ ...point, y: 0 }));
+      const error = validateConfiguration(projected) ?? validateMeasurements(projectedPoints, projected);
       if (error) {
         setPlaneError(`No se pudo pasar a 1D. ${error}`);
         return;
       }
       const message = edges.length
-        ? 'Pasar a 1D moverá las cargas al eje X y quitará los lados y diagonales. ¿Continuar?'
-        : 'Pasar a 1D moverá las cargas al eje X (y = 0). ¿Continuar?';
+        ? 'Pasar a 1D moverá las cargas y los puntos de medición al eje X y quitará los lados y diagonales. ¿Continuar?'
+        : 'Pasar a 1D moverá las cargas y los puntos de medición al eje X (y = 0). ¿Continuar?';
       if (!window.confirm(message)) return;
       setCharges(projected);
+      setPoints(projectedPoints);
       setEdges([]);
     }
 
@@ -157,7 +217,7 @@ function App() {
 
   function editCharge(updated: Charge) {
     const next = charges.map(charge => charge.id === updated.id ? updated : charge);
-    const error = validateConfiguration(next);
+    const error = validateConfiguration(next) ?? validateMeasurements(points, next);
     if (error) return error;
     setCharges(next);
     setArmedId(null);
@@ -229,6 +289,13 @@ function App() {
                 >
                   − Negativa
                 </button>
+                <button type="button" className="select-mode" aria-pressed={mode === 'measure'} onClick={() => {
+                  setMode('measure');
+                  setArmedId(null);
+                  setPlaneError(null);
+                }}>
+                  Medir campo
+                </button>
               </div>
             </div>
             <div className="layer-switches" role="group" aria-label="Controles rápidos del plano">
@@ -258,6 +325,10 @@ function App() {
                 dimension={dimension}
                 style={style}
                 forceResult={forceResult}
+                measurements={measurements}
+                selectedPointId={selectedPointId}
+                fieldLayers={fieldLayers}
+                onPointClick={selectPoint}
                 layers={visibleLayers}
                 mode={mode}
                 onChargeClick={handleChargeClick}
@@ -268,7 +339,9 @@ function App() {
               <p>
                 {mode === 'select'
                   ? 'Un clic selecciona; otro clic sobre la misma carga la elimina. Arrastra el fondo para desplazarte.'
-                  : dimension === '1D'
+                  : mode === 'measure'
+                    ? 'Haz clic para agregar o seleccionar un punto de medición. Arrastra el fondo para desplazarte.'
+                    : dimension === '1D'
                     ? 'Haz clic en el plano para colocar la carga sobre el eje X.'
                     : 'Haz clic en un espacio libre del plano para colocar una carga.'}
               </p>
@@ -290,9 +363,26 @@ function App() {
                 ))}
               </div>
             </div>
+            {(mode === 'measure' || points.length > 0) && (
+              <div className="layer-switches field-switches" role="group" aria-label="Capas de campo eléctrico">
+                {([
+                  ['individual', 'Campos individuales'],
+                  ['total', 'Campo total'],
+                  ['labels', 'Etiquetas de puntos'],
+                ] as const).map(([key, label]) => (
+                  <button key={key} type="button" aria-pressed={fieldLayers[key]}
+                    onClick={() => setFieldLayers(previous => ({ ...previous, [key]: !previous[key] }))}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
             <ul className="plane-legend" aria-label="Leyenda del plano">
               <li><i className="legend-dot positive-dot" aria-hidden="true" /> Positiva</li>
               <li><i className="legend-dot negative-dot" aria-hidden="true" /> Negativa</li>
+              {points.length > 0 && (
+                <li className="field-legend"><i className="legend-arrow" aria-hidden="true">◇ →</i> Punto y campo (N/C)</li>
+              )}
               {geometryVisible && <li><i className="legend-line" aria-hidden="true" /> Geometría</li>}
               {layers.vectors && (
                 <>
@@ -301,7 +391,10 @@ function App() {
                 </>
               )}
             </ul>
-            {layers.vectors && <p className="geometry-note">Las flechas comparten una escala visual. Los valores en newtons se muestran en Resultados.</p>}
+            {layers.vectors && <p className="geometry-note">Las flechas de fuerza comparten una escala visual. Los valores en newtons se muestran en Resultados.</p>}
+            {points.length > 0 && (fieldLayers.individual || fieldLayers.total) && (
+              <p className="geometry-note">Las flechas de campo usan una escala visual comprimida común a todos los puntos.</p>
+            )}
           </section>
 
           <section className="charge-panel">
@@ -335,10 +428,24 @@ function App() {
               onSave={editCharge}
             />
           )}
+          {mode === 'measure' && (
+            <section aria-label="Puntos de medición">
+              <MeasurementEditor key={`new-${dimension}-${nextPointId}`} dimension={dimension} onSave={savePoint} />
+              {selectedPoint && (
+                <MeasurementEditor key={JSON.stringify([dimension, selectedPoint])}
+                  point={selectedPoint} dimension={dimension}
+                  onSave={position => savePoint(position, selectedPoint.id)}
+                  onDelete={() => deletePoint(selectedPoint.id)} />
+              )}
+            </section>
+          )}
           <ConfigurationSelector onLoad={loadConfiguration} />
         </div>
 
-        <ForceResults result={forceResult} selected={selected} charges={charges} dimension={dimension} />
+        <div className="results-stack">
+          <ForceResults result={forceResult} selected={selected} charges={charges} dimension={dimension} />
+          <FieldResults measurements={measurements} selectedId={selectedPointId} dimension={dimension} onSelect={selectPoint} />
+        </div>
       </main>
     </div>
   );

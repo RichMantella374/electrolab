@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import Chip, { ScientificValue } from './ResultChip';
 import { chargeAppearance } from '../types/chargeAppearance';
 import { formatLength } from '../geometry/segments';
 import type { Dimension } from '../geometry/presets';
@@ -27,32 +27,17 @@ const icons = {
   Δy: '↕',
 };
 
-function ResultChip({ label, children, highlighted }: {
-  label: keyof typeof icons;
-  children: ReactNode;
-  highlighted?: boolean;
-}) {
-  return (
-    <div className={highlighted ? 'net-force' : undefined}>
-      <dt><span className="result-icon" aria-hidden="true">{icons[label]}</span>{label}</dt>
-      <dd>{children}</dd>
-    </div>
-  );
+function ResultChip({ label, ...props }: Omit<React.ComponentProps<typeof Chip>, 'label' | 'icon'> & { label: keyof typeof icons }) {
+  return <Chip label={label} icon={icons[label]} {...props} />;
 }
-
-function ForceValue({ value, digits }: { value: number; digits: number }) {
-  const [coefficient, exponent] = value.toExponential(digits).split('e');
-  return <>{coefficient} × 10<sup>{Number(exponent)}</sup> N</>;
-}
-
 function VectorChips({ force, digits, dimension, net = false }: { force: Vector2; digits: number; dimension: Dimension; net?: boolean }) {
   const length = magnitude(force);
   return (
     <>
-      <ResultChip label="Fx"><ForceValue value={force.x} digits={digits} /></ResultChip>
-      {dimension === '2D' && <ResultChip label="Fy"><ForceValue value={force.y} digits={digits} /></ResultChip>}
+      <ResultChip label="Fx"><ScientificValue unit="N" value={force.x} digits={digits} /></ResultChip>
+      {dimension === '2D' && <ResultChip label="Fy"><ScientificValue unit="N" value={force.y} digits={digits} /></ResultChip>}
       <ResultChip label="Magnitud" highlighted={net}>
-        <ForceValue value={length} digits={digits} />
+        <ScientificValue unit="N" value={length} digits={digits} />
       </ResultChip>
       {dimension === '1D' && (
         <ResultChip label="Sentido">{force.x > 0 ? '+x →' : force.x < 0 ? '← −x' : '—'}</ResultChip>
@@ -111,10 +96,6 @@ export default function ForceResults({ result, selected, charges, dimension }: F
       ) : (
         <p className="empty-results">Necesitas al menos dos cargas para calcular las fuerzas.</p>
       )}
-      <section className="field-placeholder" aria-label="Campo eléctrico">
-        <h3>Campo eléctrico</h3>
-        <p>Disponible en una etapa posterior.</p>
-      </section>
     </aside>
   );
 }

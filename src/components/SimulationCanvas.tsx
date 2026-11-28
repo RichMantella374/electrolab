@@ -3,6 +3,8 @@ import type { MouseEvent, PointerEvent } from 'react';
 import { drawAxes } from '../canvas/drawAxes';
 import { CHARGE_HIT_RADIUS, drawCharges } from '../canvas/drawCharges';
 import { drawForceVectors } from '../canvas/drawForceVectors';
+import { drawFieldMeasurements, MEASUREMENT_HIT_RADIUS } from '../canvas/drawFieldMeasurements';
+import type { FieldLayers, FieldMeasurement } from '../types/MeasurementPoint';
 import { planePalettes } from '../canvas/planePalette';
 import type { PlaneStyle } from '../canvas/planePalette';
 import type { calculateForces } from '../physics/coulomb';
@@ -28,7 +30,11 @@ type SimulationCanvasProps = {
   style: PlaneStyle;
   forceResult: ReturnType<typeof calculateForces> | null;
   layers: GeometryLayers & { labels: boolean; magnitudes: boolean; angles: boolean; vectors: boolean };
-  mode: 'select' | 'place';
+  mode: 'select' | 'place' | 'measure';
+  measurements: readonly FieldMeasurement[];
+  selectedPointId: number | null;
+  fieldLayers: FieldLayers;
+  onPointClick: (id: number) => void;
   onChargeClick: (id: number) => void;
   onPositionClick: (x: number, y: number) => void;
 };
@@ -44,6 +50,7 @@ type Drag = {
 
 export default function SimulationCanvas({
   charges, selected, edges, dimension, style, forceResult, layers, mode, onChargeClick, onPositionClick,
+  measurements, selectedPointId, fieldLayers, onPointClick,
 }: SimulationCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dragRef = useRef<Drag | null>(null);
@@ -69,8 +76,9 @@ export default function SimulationCanvas({
       drawForceVectors(ctx, toCanvas(selected), forceResult, palette);
     }
     if (layers.distances) drawDistanceLabels(ctx, segments, palette);
+    drawFieldMeasurements(ctx, measurements, selectedPointId, fieldLayers, point => toCanvasPoint(point, view), palette);
     drawCharges(ctx, charges, toCanvas, palette, { selectedId: selected?.id, style, ...layers });
-  }, [charges, selected, edges, dimension, style, forceResult, layers, view]);
+  }, [charges, selected, edges, dimension, style, forceResult, layers, view, measurements, selectedPointId, fieldLayers]);
 
   // Usamos un listener no pasivo para impedir que la rueda desplace la pagina.
   useEffect(() => {
@@ -106,13 +114,27 @@ export default function SimulationCanvas({
     });
   }
 
+  function hitMeasurement(x: number, y: number) {
+    return [...measurements].reverse().find(({ point }) => {
+      const marker = toCanvasPoint(point, view);
+      return Math.hypot(x - marker.x, y - marker.y) <= MEASUREMENT_HIT_RADIUS;
+    });
+  }
+
   function handleClick(event: MouseEvent<HTMLCanvasElement>) {
     if (suppressClickRef.current) {
       suppressClickRef.current = false;
       return;
     }
     const point = canvasPoint(event);
-    const hit = hitCharge(point.x, point.y);
+    if (mode === 'measure') {
+      const measurement = hitMeasurement(point.x, point.y);
+      if (measurement) {
+        onPointClick(measurement.point.id);
+        return;
+      }
+    }
+    const hit = mode === 'measure' ? undefined : hitCharge(point.x, point.y);
     if (hit) {
       onChargeClick(hit.id);
       return;
@@ -128,9 +150,9 @@ export default function SimulationCanvas({
   }
 
   function handlePointerDown(event: PointerEvent<HTMLCanvasElement>) {
-    if (event.button !== 0 || mode !== 'select') return;
+    if (event.button !== 0 || mode === 'place') return;
     const point = canvasPoint(event);
-    if (hitCharge(point.x, point.y)) return; // Clic sobre carga: seleccionar/eliminar, no mover plano.
+    if (mode === 'measure' ? hitMeasurement(point.x, point.y) : hitCharge(point.x, point.y)) return;
     dragRef.current = {
       pointerId: event.pointerId,
       startX: point.x,
@@ -198,7 +220,7 @@ export default function SimulationCanvas({
         ref={canvasRef}
         width={WIDTH}
         height={HEIGHT}
-        aria-label="Plano cartesiano interactivo de cargas"
+        aria-label="Plano interactivo de cargas y puntos de medición"
         onClick={handleClick}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}

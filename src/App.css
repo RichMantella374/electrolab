@@ -194,8 +194,7 @@
 }
 
 .net-summary,
-.force-list li,
-.field-placeholder {
+.force-list li {
   border-top: 1px solid var(--border);
   margin-top: 12px;
   padding-top: 12px;
@@ -248,8 +247,7 @@
   font-weight: 700;
 }
 
-.results-panel .angle-reference,
-.field-placeholder p {
+.results-panel .angle-reference {
   margin-top: 8px;
   font-size: 0.75rem;
 }
@@ -474,4 +472,40 @@
 .net-arrow {
   color: #79f3cd;
   font-weight: 700;
+}
+
+.results-stack {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.field-results h2,
+.field-point-button strong,
+.field-legend .legend-arrow {
+  color: #ffd078;
+}
+
+.field-point-button {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.field-results .measurements .net-force {
+  border-color: #806135;
+  background: #302419;
+}
+
+.field-results .net-force dd {
+  color: #ffd078;
+}
+
+.field-contributions {
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.field-contributions summary {
+  cursor: pointer;
 }
