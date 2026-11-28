@@ -11,6 +11,8 @@ export function drawFieldMeasurements(
   layers: FieldLayers,
   project: (point: Vector2) => Vector2,
   palette: PlanePalette,
+  draggingId?: number,
+  rejected = false,
 ) {
   const vectors = measurements.flatMap(({ point, result }) => {
     if (!result.ok) return [];
@@ -74,7 +76,8 @@ export function drawFieldMeasurements(
 
   for (const { point } of measurements) {
     const { x, y } = project(point);
-    const radius = point.id === selectedId ? 9 : 7;
+    const dragging = point.id === draggingId;
+    const radius = dragging ? 11 : point.id === selectedId ? 9 : 7;
     ctx.beginPath();
     ctx.moveTo(x, y - radius);
     ctx.lineTo(x + radius, y);
@@ -83,7 +86,7 @@ export function drawFieldMeasurements(
     ctx.closePath();
     ctx.fillStyle = palette.chip;
     ctx.fill();
-    ctx.strokeStyle = palette.fieldTotal;
+    ctx.strokeStyle = dragging && rejected ? palette.dragRejected : palette.fieldTotal;
     ctx.lineWidth = point.id === selectedId ? 3 : 2;
     ctx.stroke();
 

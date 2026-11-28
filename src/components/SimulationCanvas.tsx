@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import type { MouseEvent, PointerEvent } from 'react';
+import type { PointerEvent } from 'react';
+import { backgroundDragViewport, beginPointerDrag, elementDragPosition, updatePointerDrag } from '../canvas/pointerDrag';
+import type { PointerDrag } from '../canvas/pointerDrag';
+import type { MovableElement } from '../simulation/moveElement';
+import type { Vector2 } from '../types/vectors';
 import { drawAxes } from '../canvas/drawAxes';
 import { CHARGE_HIT_RADIUS, drawCharges } from '../canvas/drawCharges';
 import { drawForceVectors } from '../canvas/drawForceVectors';
@@ -37,25 +41,28 @@ type SimulationCanvasProps = {
   onPointClick: (id: number) => void;
   onChargeClick: (id: number) => void;
   onPositionClick: (x: number, y: number) => void;
+  onDragStart: (element: MovableElement) => void;
+  onElementMove: (element: MovableElement, position: Vector2) => void;
+  dragError: string | null;
 };
 
-type Drag = {
-  pointerId: number;
-  startX: number;
-  startY: number;
-  originX: number;
-  originY: number;
-  moved: boolean;
-};
+type ActiveDrag = MovableElement | { kind: 'background' };
 
 export default function SimulationCanvas({
   charges, selected, edges, dimension, style, forceResult, layers, mode, onChargeClick, onPositionClick,
-  measurements, selectedPointId, fieldLayers, onPointClick,
+  measurements, selectedPointId, fieldLayers, onPointClick, onDragStart, onElementMove, dragError,
 }: SimulationCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const dragRef = useRef<Drag | null>(null);
-  const suppressClickRef = useRef(false);
+  const dragRef = useRef<PointerDrag | null>(null);
+  const frameRef = useRef<number | null>(null);
+  const [dragging, setDragging] = useState<ActiveDrag | null>(null);
+  const [hovering, setHovering] = useState(false);
   const [view, setView] = useState<Viewport>(DEFAULT_VIEWPORT);
+  const rejected = dragging?.kind !== 'background' && dragging !== null && dragError !== null;
+
+  useEffect(() => () => {
+    if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+  }, []);
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext('2d');
@@ -76,9 +83,13 @@ export default function SimulationCanvas({
       drawForceVectors(ctx, toCanvas(selected), forceResult, palette);
     }
     if (layers.distances) drawDistanceLabels(ctx, segments, palette);
-    drawFieldMeasurements(ctx, measurements, selectedPointId, fieldLayers, point => toCanvasPoint(point, view), palette);
-    drawCharges(ctx, charges, toCanvas, palette, { selectedId: selected?.id, style, ...layers });
-  }, [charges, selected, edges, dimension, style, forceResult, layers, view, measurements, selectedPointId, fieldLayers]);
+    drawFieldMeasurements(ctx, measurements, selectedPointId, fieldLayers, point => toCanvasPoint(point, view), palette,
+      dragging?.kind === 'point' ? dragging.id : undefined, rejected);
+    drawCharges(ctx, charges, toCanvas, palette, {
+      selectedId: selected?.id, style, ...layers,
+      draggingId: dragging?.kind === 'charge' ? dragging.id : undefined, rejected,
+    });
+  }, [charges, selected, edges, dimension, style, forceResult, layers, view, measurements, selectedPointId, fieldLayers, dragging, rejected]);
 
   // Usamos un listener no pasivo para impedir que la rueda desplace la pagina.
   useEffect(() => {
@@ -87,6 +98,7 @@ export default function SimulationCanvas({
 
     function onWheel(event: WheelEvent) {
       event.preventDefault();
+      if (dragRef.current) return;
       const rect = canvas!.getBoundingClientRect();
       const x = (event.clientX - rect.left) * WIDTH / rect.width;
       const y = (event.clientY - rect.top) * HEIGHT / rect.height;
@@ -98,97 +110,109 @@ export default function SimulationCanvas({
     return () => canvas.removeEventListener('wheel', onWheel);
   }, []);
 
-  function canvasPoint(event: MouseEvent<HTMLCanvasElement> | PointerEvent<HTMLCanvasElement>) {
+  function pointerSample(event: PointerEvent<HTMLCanvasElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
     return {
-      x: (event.clientX - rect.left) * WIDTH / rect.width,
-      y: (event.clientY - rect.top) * HEIGHT / rect.height,
+      client: { x: event.clientX, y: event.clientY },
+      canvas: {
+        x: (event.clientX - rect.left) * WIDTH / rect.width,
+        y: (event.clientY - rect.top) * HEIGHT / rect.height,
+      },
     };
   }
 
-  function hitCharge(x: number, y: number) {
-    // Recorrido inverso: si se superponen visualmente, prevalece la ultima carga.
-    return [...charges].reverse().find(charge => {
-      const point = toCanvasPoint(charge, view);
-      return Math.hypot(x - point.x, y - point.y) <= CHARGE_HIT_RADIUS;
-    });
-  }
+  function hitElement(pixel: Vector2) {
+    let best: (MovableElement & { position: Vector2 }) | undefined;
+    let nearest = Infinity;
 
-  function hitMeasurement(x: number, y: number) {
-    return [...measurements].reverse().find(({ point }) => {
-      const marker = toCanvasPoint(point, view);
-      return Math.hypot(x - marker.x, y - marker.y) <= MEASUREMENT_HIT_RADIUS;
-    });
-  }
-
-  function handleClick(event: MouseEvent<HTMLCanvasElement>) {
-    if (suppressClickRef.current) {
-      suppressClickRef.current = false;
-      return;
-    }
-    const point = canvasPoint(event);
-    if (mode === 'measure') {
-      const measurement = hitMeasurement(point.x, point.y);
-      if (measurement) {
-        onPointClick(measurement.point.id);
-        return;
+    function consider(kind: MovableElement['kind'], item: Vector2 & { id: number }, radius: number) {
+      const center = toCanvasPoint(item, view);
+      const distance = Math.hypot(pixel.x - center.x, pixel.y - center.y);
+      if (distance <= radius && distance <= nearest) {
+        best = { kind, id: item.id, position: item };
+        nearest = distance;
       }
     }
-    const hit = mode === 'measure' ? undefined : hitCharge(point.x, point.y);
-    if (hit) {
-      onChargeClick(hit.id);
+
+    for (const { point } of measurements) consider('point', point, MEASUREMENT_HIT_RADIUS);
+    for (const charge of charges) consider('charge', charge, CHARGE_HIT_RADIUS);
+    return best;
+  }
+
+  function handleCanvasPress(drag: PointerDrag) {
+    if (drag.target?.kind === 'point') {
+      onPointClick(drag.target.id);
+      return;
+    }
+    if (drag.target?.kind === 'charge') {
+      if (mode === 'measure') onPositionClick(drag.target.position.x, drag.target.position.y);
+      else onChargeClick(drag.target.id);
       return;
     }
 
-    const world = toWorldPoint(point, view);
+    const world = toWorldPoint(drag.latest.canvas, drag.view);
     const x = Math.round(world.x * 2) / 2;
     const y = dimension === '1D' ? 0 : Math.round(world.y * 2) / 2;
-
-    // Al colocar, impedir cargos en coordenadas ocupadas antes de llamar al padre.
-    if (mode === 'place' && charges.some(charge => charge.x === x && charge.y === y)) return;
     onPositionClick(x, y);
   }
 
   function handlePointerDown(event: PointerEvent<HTMLCanvasElement>) {
-    if (event.button !== 0 || mode === 'place') return;
-    const point = canvasPoint(event);
-    if (mode === 'measure' ? hitMeasurement(point.x, point.y) : hitCharge(point.x, point.y)) return;
-    dragRef.current = {
-      pointerId: event.pointerId,
-      startX: point.x,
-      startY: point.y,
-      originX: view.originX,
-      originY: view.originY,
-      moved: false,
-    };
+    if (event.button !== 0 || dragRef.current) return;
+    const sample = pointerSample(event);
+    dragRef.current = beginPointerDrag(event.pointerId, sample, view, hitElement(sample.canvas));
     event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function trackDrag(drag: PointerDrag, sample: ReturnType<typeof pointerSample>) {
+    const wasMoving = drag.moved;
+    if (!updatePointerDrag(drag, sample)) return false;
+    if (!wasMoving) {
+      setDragging(drag.target ?? { kind: 'background' });
+      if (drag.target) onDragStart(drag.target);
+    }
+    return true;
+  }
+
+  function applyDrag(drag: PointerDrag) {
+    if (drag.target) onElementMove(drag.target, elementDragPosition(drag));
+    else setView(backgroundDragViewport(drag));
   }
 
   function handlePointerMove(event: PointerEvent<HTMLCanvasElement>) {
     const drag = dragRef.current;
-    if (!drag || event.pointerId !== drag.pointerId) return;
-    const point = canvasPoint(event);
-    const dx = point.x - drag.startX;
-    const dy = point.y - drag.startY;
-    if (!drag.moved && Math.hypot(dx, dy) < 5) return;
-    drag.moved = true;
-    setView(previous => ({
-      ...previous,
-      originX: drag.originX + dx,
-      originY: drag.originY + dy,
-    }));
+    if (!drag) {
+      setHovering(Boolean(hitElement(pointerSample(event).canvas)));
+      return;
+    }
+    if (drag.pointerId !== event.pointerId || !trackDrag(drag, pointerSample(event))) return;
+
+    if (frameRef.current === null) {
+      frameRef.current = requestAnimationFrame(() => {
+        frameRef.current = null;
+        if (dragRef.current === drag) applyDrag(drag);
+      });
+    }
   }
 
-  function handlePointerUp(event: PointerEvent<HTMLCanvasElement>) {
+  function finishPointer(event: PointerEvent<HTMLCanvasElement>, cancelled: boolean) {
     const drag = dragRef.current;
-    if (!drag || event.pointerId !== drag.pointerId) return;
-    if (drag.moved) suppressClickRef.current = true;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+    }
+
+    if (!cancelled) {
+      if (trackDrag(drag, pointerSample(event))) applyDrag(drag);
+      else handleCanvasPress(drag);
+    }
     dragRef.current = null;
+    setDragging(null);
+    setHovering(!cancelled && Boolean(drag.target));
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
   }
-
   function changeZoom(factor: number) {
     setView(previous => zoomViewport(previous, WIDTH / 2, HEIGHT / 2, factor));
   }
@@ -221,12 +245,15 @@ export default function SimulationCanvas({
         width={WIDTH}
         height={HEIGHT}
         aria-label="Plano interactivo de cargas y puntos de medición"
-        onClick={handleClick}
+        data-cursor={dragging ? 'grabbing' : hovering ? 'grab' : undefined}
+        onPointerLeave={() => setHovering(false)}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
+        onPointerUp={event => finishPointer(event, false)}
+        onPointerCancel={event => finishPointer(event, true)}
+        onLostPointerCapture={event => finishPointer(event, true)}
       />
+      {rejected && <p className="drag-feedback" role="status">{dragError}</p>}
     </>
   );
 }

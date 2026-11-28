@@ -509,3 +509,30 @@
 .field-contributions summary {
   cursor: pointer;
 }
+
+.canvas-frame {
+  position: relative;
+}
+
+.canvas-frame canvas[data-cursor='grab'] {
+  cursor: grab;
+}
+
+.canvas-frame canvas[data-cursor='grabbing'] {
+  cursor: grabbing;
+}
+
+.app .drag-feedback {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 20px);
+  padding: 4px 9px;
+  border: 1px solid #935064;
+  border-radius: 6px;
+  background: #291b27;
+  color: #ffd8e1;
+  font-size: 0.8rem;
+  pointer-events: none;
+}

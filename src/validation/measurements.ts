@@ -1,3 +1,4 @@
+import { calculateElectricField } from '../physics/electricField';
 import { MAX_SCALE } from '../canvas/viewport';
 import type { Charge } from '../types/Charge';
 import type { MeasurementPoint } from '../types/MeasurementPoint';
@@ -10,7 +11,7 @@ export function validateMeasurement(point: Vector2, charges: readonly Charge[]) 
   if (charges.some(charge => charge.x === point.x && charge.y === point.y)) {
     return 'El punto coincide con una carga fuente.';
   }
-  return null;
+  return calculateElectricField(charges, point).ok ? null : 'El campo queda fuera del rango numérico.';
 }
 
 export function validateMeasurements(points: readonly MeasurementPoint[], charges: readonly Charge[]) {

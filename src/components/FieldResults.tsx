@@ -1,3 +1,4 @@
+import { formatLength } from '../geometry/segments';
 import type { Dimension } from '../geometry/presets';
 import type { FieldMeasurement } from '../types/MeasurementPoint';
 import type { Vector2 } from '../types/vectors';
@@ -35,7 +36,7 @@ export default function FieldResults({ measurements, selectedId, dimension, onSe
           <button type="button" className="charge-item field-point-button" aria-pressed={selectedId === point.id}
             onClick={() => onSelect(point.id)}>
             <strong>P{point.id}</strong>
-            <span>{dimension === '1D' ? `x = ${point.x}` : `(${point.x}, ${point.y})`} m</span>
+            <span>{dimension === '1D' ? `x = ${formatLength(point.x)}` : `(${formatLength(point.x)}, ${formatLength(point.y)})`} m</span>
           </button>
           {result.ok ? (
             <>

@@ -7,6 +7,8 @@ export const CHARGE_HIT_RADIUS = 23;
 
 type ChargeOptions = {
   selectedId: number | undefined;
+  draggingId?: number;
+  rejected?: boolean;
   style: PlaneStyle;
   labels: boolean;
   magnitudes: boolean;
@@ -17,7 +19,7 @@ export function drawCharges(
   charges: readonly Charge[],
   toCanvas: (charge: Charge) => Vector2,
   palette: PlanePalette,
-  { selectedId, style, labels, magnitudes }: ChargeOptions,
+  { selectedId, draggingId, rejected, style, labels, magnitudes }: ChargeOptions,
 ) {
   const modern = style === 'modern';
   const radius = 15;
@@ -39,11 +41,12 @@ export function drawCharges(
     ctx.lineWidth = modern ? 1.5 : 2;
     ctx.stroke();
 
-    if (charge.id === selectedId) {
+    const dragging = charge.id === draggingId;
+    if (dragging || charge.id === selectedId) {
       ctx.beginPath();
       ctx.arc(x, y, radius + 5, 0, Math.PI * 2);
-      ctx.strokeStyle = palette.text;
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = dragging ? (rejected ? palette.dragRejected : palette.net) : palette.text;
+      ctx.lineWidth = dragging ? 3 : 1.5;
       ctx.stroke();
     }
 

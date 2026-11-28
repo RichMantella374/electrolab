@@ -1,4 +1,8 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import type { SetStateAction } from 'react';
+import { moveElement } from './simulation/moveElement';
+import type { MovableElement, Scene } from './simulation/moveElement';
+import { formatLength } from './geometry/segments';
 import FieldResults from './components/FieldResults';
 import MeasurementEditor from './components/MeasurementEditor';
 import { calculateElectricField } from './physics/electricField';
@@ -27,7 +31,16 @@ const initialCharges: Charge[] = [
 ];
 
 function App() {
-  const [charges, setCharges] = useState<Charge[]>(initialCharges);
+  const [scene, setScene] = useState<Scene>({ charges: initialCharges, points: [], dragError: null });
+  const { charges, points, dragError } = scene;
+
+  function setCharges(update: SetStateAction<Charge[]>) {
+    setScene(previous => ({ ...previous, charges: typeof update === 'function' ? update(previous.charges) : update }));
+  }
+
+  function setPoints(update: SetStateAction<MeasurementPoint[]>) {
+    setScene(previous => ({ ...previous, points: typeof update === 'function' ? update(previous.points) : update }));
+  }
   const [sign, setSign] = useState<1 | -1>(1);
   const [mode, setMode] = useState<InteractionMode>('select');
   const [selectedId, setSelectedId] = useState<number | null>(initialCharges[0].id);
@@ -39,7 +52,6 @@ function App() {
   const [geometryMode, setGeometryMode] = useState<GeometryMode>('layers');
   const [edges, setEdges] = useState<GeometryEdge[]>([]);
   const [planeError, setPlaneError] = useState<string | null>(null);
-  const [points, setPoints] = useState<MeasurementPoint[]>([]);
   const [selectedPointId, setSelectedPointId] = useState<number | null>(null);
   const [nextPointId, setNextPointId] = useState(1);
   const [fieldLayers, setFieldLayers] = useState<FieldLayers>({ individual: false, total: true, labels: true });
@@ -47,21 +59,22 @@ function App() {
     connections: true, sides: true, diagonals: true, angles: false, distances: true, vectors: true, labels: true, magnitudes: true,
   });
 
-  const visibleLayers = {
+  const visibleLayers = useMemo(() => ({
     ...layers,
     magnitudes: layers.labels && layers.magnitudes,
     connections: geometryVisible && (geometryMode === 'selection' || layers.connections),
     sides: geometryVisible && geometryMode === 'layers' && layers.sides,
     diagonals: geometryVisible && geometryMode === 'layers' && layers.diagonals,
     angles: geometryVisible && geometryMode === 'layers' && layers.angles,
-  };
+  }), [layers, geometryMode, geometryVisible]);
 
   const selected = charges.find(charge => charge.id === selectedId);
-  const forceResult = selected && charges.length >= 2
+  const forceResult = useMemo(() => selected && charges.length >= 2
     ? calculateForces(charges, selected.id)
-    : null;
+    : null, [charges, selected]);
 
-  const measurements = points.map(point => ({ point, result: calculateElectricField(charges, point) }));
+  const measurements = useMemo(() =>
+    points.map(point => ({ point, result: calculateElectricField(charges, point) })), [charges, points]);
   const selectedPoint = points.find(point => point.id === selectedPointId);
 
   function selectPoint(id: number) {
@@ -93,6 +106,18 @@ function App() {
     setPoints(previous => previous.filter(point => point.id !== id));
     setSelectedPointId(null);
     setPlaneError(null);
+  }
+
+  function startDrag(element: MovableElement) {
+    setArmedId(null);
+    setPlaneError(null);
+    setScene(previous => previous.dragError ? { ...previous, dragError: null } : previous);
+    if (element.kind === 'charge') setSelectedId(element.id);
+    else setSelectedPointId(element.id);
+  }
+
+  function dragElement(element: MovableElement, position: Vector2) {
+    setScene(previous => moveElement(previous, element, position, dimension));
   }
 
   function choosePlacement(nextSign: 1 | -1) {
@@ -329,6 +354,9 @@ function App() {
                 selectedPointId={selectedPointId}
                 fieldLayers={fieldLayers}
                 onPointClick={selectPoint}
+                onDragStart={startDrag}
+                onElementMove={dragElement}
+                dragError={dragError}
                 layers={visibleLayers}
                 mode={mode}
                 onChargeClick={handleChargeClick}
@@ -338,12 +366,13 @@ function App() {
             <div className="plane-footer">
               <p>
                 {mode === 'select'
-                  ? 'Un clic selecciona; otro clic sobre la misma carga la elimina. Arrastra el fondo para desplazarte.'
+                  ? 'Un clic selecciona una carga. Otro clic sobre ella la elimina.'
                   : mode === 'measure'
-                    ? 'Haz clic para agregar o seleccionar un punto de medición. Arrastra el fondo para desplazarte.'
+                    ? 'Haz clic para agregar o seleccionar un punto de medición.'
                     : dimension === '1D'
                     ? 'Haz clic en el plano para colocar la carga sobre el eje X.'
                     : 'Haz clic en un espacio libre del plano para colocar una carga.'}
+                {' '}Arrastra una carga o un punto para moverlo, o arrastra el fondo para desplazar el plano.
               </p>
               <div className="layers" role="group" aria-label="Capas del plano">
                 {(Object.entries({ connections: 'Desde la selección', sides: 'Lados', diagonals: 'Diagonales', angles: 'Ángulos', magnitudes: 'Magnitudes' }) as
@@ -413,7 +442,7 @@ function App() {
                       {charge.q > 0 ? '+' : ''}{charge.q} µC{charge.q === 0 && ' · Neutra'}
                     </span>
                     <span className="charge-position">
-                      {dimension === '1D' ? <>x = {charge.x}</> : <>({charge.x}, {charge.y})</>} m
+                      {dimension === '1D' ? <>x = {formatLength(charge.x)}</> : <>({formatLength(charge.x)}, {formatLength(charge.y)})</>} m
                     </span>
                   </button>
                 </li>

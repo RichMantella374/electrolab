@@ -58,7 +58,7 @@ export default function ForceResults({ result, selected, charges, dimension }: F
           <h3>Carga seleccionada <span className="result-charge" style={{ borderColor: chargeAppearance(selected).accent }}>q{selected.id}</span></h3>
           <dl className="measurements">
             <ResultChip label="Carga">{selected.q > 0 ? '+' : ''}{selected.q} µC</ResultChip>
-            <ResultChip label="Posición">{dimension === '1D' ? selected.x : <>({selected.x}, {selected.y})</>} m</ResultChip>
+            <ResultChip label="Posición">{dimension === '1D' ? formatLength(selected.x) : <>({formatLength(selected.x)}, {formatLength(selected.y)})</>} m</ResultChip>
           </dl>
         </section>
       )}
