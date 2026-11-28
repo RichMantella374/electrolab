@@ -1,5 +1,9 @@
+import Icon from './components/Icon';
+import SegmentedControl from './components/SegmentedControl';
 import { useMemo, useState } from 'react';
 import type { SetStateAction } from 'react';
+import { elementClick } from './simulation/selection';
+import type { InteractionMode } from './simulation/selection';
 import { moveElement } from './simulation/moveElement';
 import type { MovableElement, Scene } from './simulation/moveElement';
 import { formatLength } from './geometry/segments';
@@ -21,7 +25,6 @@ import type { Charge } from './types/Charge';
 import { calculateForces } from './physics/coulomb';
 import './App.css';
 
-type InteractionMode = 'select' | 'place' | 'measure';
 type GeometryMode = 'layers' | 'selection';
 
 const initialCharges: Charge[] = [
@@ -44,8 +47,8 @@ function App() {
   const [sign, setSign] = useState<1 | -1>(1);
   const [mode, setMode] = useState<InteractionMode>('select');
   const [selectedId, setSelectedId] = useState<number | null>(initialCharges[0].id);
-  // Solo el primer clic sobre una carga en el plano prepara su eliminacion.
-  const [armedId, setArmedId] = useState<number | null>(null);
+  // Solo un clic en el plano, en modo selección, prepara la eliminación.
+  const [armedElement, setArmedElement] = useState<MovableElement | null>(null);
   const [dimension, setDimension] = useState<Dimension>('2D');
   const [style, setStyle] = useState<PlaneStyle>('phet');
   const [geometryVisible, setGeometryVisible] = useState(true);
@@ -80,7 +83,7 @@ function App() {
   function selectPoint(id: number) {
     setSelectedPointId(id);
     setMode('measure');
-    setArmedId(null);
+    setArmedElement(null);
     setPlaneError(null);
   }
 
@@ -104,16 +107,17 @@ function App() {
 
   function deletePoint(id: number) {
     setPoints(previous => previous.filter(point => point.id !== id));
+    setArmedElement(null);
     setSelectedPointId(null);
     setPlaneError(null);
   }
 
-  function startDrag(element: MovableElement) {
-    setArmedId(null);
+  function startDrag(element?: MovableElement) {
+    setArmedElement(null);
     setPlaneError(null);
     setScene(previous => previous.dragError ? { ...previous, dragError: null } : previous);
-    if (element.kind === 'charge') setSelectedId(element.id);
-    else setSelectedPointId(element.id);
+    if (element?.kind === 'charge') setSelectedId(element.id);
+    if (element?.kind === 'point') setSelectedPointId(element.id);
   }
 
   function dragElement(element: MovableElement, position: Vector2) {
@@ -123,44 +127,50 @@ function App() {
   function choosePlacement(nextSign: 1 | -1) {
     setSign(nextSign);
     setMode('place');
-    setArmedId(null);
+    setArmedElement(null);
   }
 
   function chooseSelection() {
     setMode('select');
-    setArmedId(null);
+    setArmedElement(null);
   }
 
-  function handleChargeClick(id: number) {
-    if (mode === 'place') {
-      // Una carga existente no se puede sobrescribir en modo de colocacion.
-      setSelectedId(id);
-      setMode('select');
-      setArmedId(null);
+  function handleElementClick(target: MovableElement) {
+    const click = elementClick(mode, armedElement, target);
+    setArmedElement(click.armed);
+    setPlaneError(null);
+
+    if (target.kind === 'point') {
+      if (click.remove) deletePoint(target.id);
+      else if (mode === 'place') selectPoint(target.id);
+      else setSelectedPointId(target.id);
       return;
     }
 
-    if (armedId === id) {
-      setCharges(previous => previous.filter(charge => charge.id !== id));
-      setEdges(previous => previous.filter(edge => edge.from !== id && edge.to !== id));
+    if (mode === 'measure') {
+      setPlaneError('El punto coincide con una carga fuente.');
+      return;
+    }
+
+    if (click.remove) {
+      setCharges(previous => previous.filter(charge => charge.id !== target.id));
+      setEdges(previous => previous.filter(edge => edge.from !== target.id && edge.to !== target.id));
       setSelectedId(null);
-      setArmedId(null);
-      return;
+    } else {
+      setSelectedId(target.id);
+      if (mode === 'place') setMode('select');
     }
-
-    setSelectedId(id);
-    setArmedId(id);
   }
-
   function handlePositionClick(x: number, y: number) {
+    setArmedElement(null);
     if (mode === 'measure') {
       setPlaneError(savePoint({ x, y }));
       return;
     }
-    setArmedId(null);
 
     if (mode === 'select') {
       setSelectedId(null);
+      setSelectedPointId(null);
       return;
     }
 
@@ -176,7 +186,7 @@ function App() {
   function selectFromList(id: number) {
     setSelectedId(id);
     setMode('select');
-    setArmedId(null);
+    setArmedElement(null);
   }
 
   function clearPlane() {
@@ -187,7 +197,7 @@ function App() {
     setEdges([]);
     setPlaneError(null);
     setSelectedId(null);
-    setArmedId(null);
+    setArmedElement(null);
     setMode('select');
   }
 
@@ -206,7 +216,7 @@ function App() {
     setDimension(configuration.dimension);
     setEdges(configuration.edges);
     setSelectedId(configuration.charges[0]?.id ?? null);
-    setArmedId(null);
+    setArmedElement(null);
     setMode('select');
     setPlaneError(null);
     return null;
@@ -236,7 +246,7 @@ function App() {
     }
 
     setDimension(next);
-    setArmedId(null);
+    setArmedElement(null);
     setPlaneError(null);
   }
 
@@ -245,7 +255,7 @@ function App() {
     const error = validateConfiguration(next) ?? validateMeasurements(points, next);
     if (error) return error;
     setCharges(next);
-    setArmedId(null);
+    setArmedElement(null);
     setPlaneError(null);
     return null;
   }
@@ -266,25 +276,16 @@ function App() {
       <main className="lab-layout">
         <div className="workspace">
           <div className="lab-fields view-settings">
-            <label>Dimensiones
-              <select value={dimension} onChange={event => changeDimension(event.target.value as Dimension)}>
-                <option value="1D">1D · Eje X</option>
-                <option value="2D">2D · Plano XY</option>
-              </select>
-            </label>
-            <fieldset className="plane-style">
-              <legend>Estilo del plano</legend>
-              <div className="plane-style-options" data-style={style}>
-                <label>
-                  <input type="radio" name="plane-style" value="phet" checked={style === 'phet'} onChange={() => setStyle('phet')} />
-                  <span><i aria-hidden="true">☀</i> PhET · Claro</span>
-                </label>
-                <label>
-                  <input type="radio" name="plane-style" value="modern" checked={style === 'modern'} onChange={() => setStyle('modern')} />
-                  <span><i aria-hidden="true">☾</i> Moderno · Oscuro</span>
-                </label>
-              </div>
-            </fieldset>
+            <SegmentedControl<Dimension> name="dimension" label="Dimensiones" value={dimension} onChange={changeDimension}
+              options={[
+                { value: '1D', label: '1D · Eje X', icon: 'x' },
+                { value: '2D', label: '2D · Plano XY', icon: 'axes' },
+              ]} />
+            <SegmentedControl<PlaneStyle> name="plane-style" label="Estilo del plano" value={style} onChange={setStyle}
+              options={[
+                { value: 'phet', label: 'PhET · Claro', icon: 'sun' },
+                { value: 'modern', label: 'Moderno · Oscuro', icon: 'moon' },
+              ]} />
             <label>Geometría
               <select value={geometryMode} onChange={event => setGeometryMode(event.target.value as GeometryMode)}>
                 <option value="layers">Según las capas</option>
@@ -303,7 +304,7 @@ function App() {
                   aria-pressed={mode === 'select'}
                   onClick={chooseSelection}
                 >
-                  Seleccionar / eliminar
+                  <Icon name="select" /><Icon name="delete" /> Seleccionar / eliminar
                 </button>
                 <button
                   type="button"
@@ -311,7 +312,7 @@ function App() {
                   aria-pressed={mode === 'place' && sign === 1}
                   onClick={() => choosePlacement(1)}
                 >
-                  + Positiva
+                  <Icon name="plus" /> Positiva
                 </button>
                 <button
                   type="button"
@@ -319,33 +320,33 @@ function App() {
                   aria-pressed={mode === 'place' && sign === -1}
                   onClick={() => choosePlacement(-1)}
                 >
-                  − Negativa
+                  <Icon name="minus" /> Negativa
                 </button>
                 <button type="button" className="select-mode" aria-pressed={mode === 'measure'} onClick={() => {
                   setMode('measure');
-                  setArmedId(null);
+                  setArmedElement(null);
                   setPlaneError(null);
                 }}>
-                  Medir campo
+                  <Icon name="point" /> Medir campo
                 </button>
               </div>
             </div>
             <div className="layer-switches" role="group" aria-label="Controles rápidos del plano">
               <button type="button" aria-pressed={geometryVisible} onClick={() => setGeometryVisible(value => !value)}>
-                Geometría
+                <Icon name="geometry" /> Geometría
               </button>
               {([
-                ['distances', 'Distancias'],
-                ['vectors', 'Vectores de fuerza'],
-                ['labels', 'Etiquetas'],
-              ] as const).map(([key, text]) => (
+                ['distances', 'Distancias', 'distance'],
+                ['vectors', 'Vectores de fuerza', 'vector'],
+                ['labels', 'Etiquetas', 'tag'],
+              ] as const).map(([key, text, icon]) => (
                 <button
                   key={key}
                   type="button"
                   aria-pressed={layers[key]}
                   onClick={() => setLayers(previous => ({ ...previous, [key]: !previous[key] }))}
                 >
-                  {text}
+                  <Icon name={icon} /> {text}
                 </button>
               ))}
             </div>
@@ -360,20 +361,18 @@ function App() {
                 measurements={measurements}
                 selectedPointId={selectedPointId}
                 fieldLayers={fieldLayers}
-                onPointClick={selectPoint}
+                onElementClick={handleElementClick}
                 onDragStart={startDrag}
                 onElementMove={dragElement}
                 dragError={dragError}
                 layers={visibleLayers}
-                mode={mode}
-                onChargeClick={handleChargeClick}
                 onPositionClick={handlePositionClick}
               />
             </div>
             <div className="plane-footer">
               <p>
                 {mode === 'select'
-                  ? 'Un clic selecciona una carga. Otro clic sobre ella la elimina.'
+                  ? 'Un clic selecciona una carga o un punto P. Otro clic sobre el mismo elemento lo elimina.'
                   : mode === 'measure'
                     ? 'Haz clic para agregar o seleccionar un punto de medición.'
                     : dimension === '1D'
@@ -402,13 +401,13 @@ function App() {
             {(mode === 'measure' || points.length > 0) && (
               <div className="layer-switches field-switches" role="group" aria-label="Capas de campo eléctrico">
                 {([
-                  ['individual', 'Campos individuales'],
-                  ['total', 'Campo total'],
-                  ['labels', 'Etiquetas de puntos'],
-                ] as const).map(([key, label]) => (
+                  ['individual', 'Campos individuales', 'vector'],
+                  ['total', 'Campo total', 'magnitude'],
+                  ['labels', 'Etiquetas de puntos', 'tag'],
+                ] as const).map(([key, label, icon]) => (
                   <button key={key} type="button" aria-pressed={fieldLayers[key]}
                     onClick={() => setFieldLayers(previous => ({ ...previous, [key]: !previous[key] }))}>
-                    {label}
+                    <Icon name={icon} /> {label}
                   </button>
                 ))}
               </div>
@@ -433,8 +432,24 @@ function App() {
             )}
           </section>
 
+          {mode === 'measure' && (
+            <section aria-label="Puntos de medición">
+              <MeasurementEditor key={`new-${dimension}-${nextPointId}`} dimension={dimension} onSave={savePoint} />
+              {selectedPoint && (
+                <MeasurementEditor key={JSON.stringify([dimension, selectedPoint])}
+                  point={selectedPoint} dimension={dimension}
+                  onSave={position => savePoint(position, selectedPoint.id)}
+                  onDelete={() => deletePoint(selectedPoint.id)} />
+              )}
+            </section>
+          )}
+          <ConfigurationSelector onLoad={loadConfiguration} />
+        </div>
+
+        <div className="left-stack">
+          <FieldResults measurements={measurements} selectedId={selectedPointId} dimension={dimension} onSelect={selectPoint} />
           <section className="charge-panel">
-            <h2>Cargas ({charges.length})</h2>
+            <h2 className="icon-heading"><Icon name="charge" /> Cargas ({charges.length})</h2>
             <ul className="charge-list">
               {charges.map(charge => (
                 <li key={charge.id}>
@@ -444,7 +459,9 @@ function App() {
                     aria-pressed={charge.id === selected?.id}
                     onClick={() => selectFromList(charge.id)}
                   >
-                    <strong className="charge-id" style={{ borderColor: chargeAppearance(charge).accent }}>q{charge.id}</strong>
+                    <strong className="charge-id" style={{ borderColor: chargeAppearance(charge).accent, color: chargeAppearance(charge).accent }}>
+                      <Icon name={charge.q > 0 ? 'plus' : charge.q < 0 ? 'minus' : 'neutral'} /> q{charge.id}
+                    </strong>
                     <span className={charge.q > 0 ? 'positive-value' : charge.q < 0 ? 'negative-value' : 'charge-position-value'}>
                       {charge.q > 0 ? '+' : ''}{charge.q} µC{charge.q === 0 && ' · Neutra'}
                     </span>
@@ -464,21 +481,7 @@ function App() {
               onSave={editCharge}
             />
           )}
-          {mode === 'measure' && (
-            <section aria-label="Puntos de medición">
-              <MeasurementEditor key={`new-${dimension}-${nextPointId}`} dimension={dimension} onSave={savePoint} />
-              {selectedPoint && (
-                <MeasurementEditor key={JSON.stringify([dimension, selectedPoint])}
-                  point={selectedPoint} dimension={dimension}
-                  onSave={position => savePoint(position, selectedPoint.id)}
-                  onDelete={() => deletePoint(selectedPoint.id)} />
-              )}
-            </section>
-          )}
-          <ConfigurationSelector onLoad={loadConfiguration} />
         </div>
-
-        <FieldResults measurements={measurements} selectedId={selectedPointId} dimension={dimension} onSelect={selectPoint} />
         <ForceResults result={forceResult} selected={selected} charges={charges} dimension={dimension} />
       </main>
     </div>

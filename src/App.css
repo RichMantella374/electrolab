@@ -256,7 +256,7 @@
 }
 
 .workspace { grid-area: plane; min-width: 0; }
-.field-results { grid-area: field; }
+.left-stack { grid-area: field; min-width: 0; display: grid; gap: 16px; }
 .results-panel:not(.field-results) { grid-area: force; }
 
 @container (min-width: 680px) {
@@ -574,11 +574,11 @@
   transition: transform 160ms ease;
 }
 
-.plane-style-options[data-style='modern']::before { transform: translateX(100%); }
+.plane-style-options[data-second='true']::before { transform: translateX(100%); }
 
 .plane-style-options label { position: relative; cursor: pointer; }
 .plane-style-options input { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; }
-.plane-style-options span { padding: 5px 7px; text-align: center; }
+.plane-style-options span { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px; min-height: 40px; padding: 5px 8px; text-align: center; }
 .plane-style-options i { font-style: normal; }
 .plane-style-options input:checked + span { color: var(--text); }
 .plane-style-options input:focus-visible + span { outline: 2px solid var(--accent); border-radius: 5px; }
@@ -603,3 +603,38 @@
 
 .point-icon span { transform: rotate(-45deg); }
 .panel-unit { color: var(--text-muted); font-size: 0.8em; margin-inline-start: 4px; }
+
+.ui-icon {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+}
+
+.icon-heading,
+.result-icon,
+.charge-id,
+.field-point-button strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.icon-heading .ui-icon { width: 21px; height: 21px; }
+.result-icon .ui-icon { width: 17px; height: 17px; }
+.measurements dt { align-items: center; }
+.toolbar button,
+.layer-switches button,
+.lab-fields button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 38px;
+}
+
+.left-stack .charge-panel { min-width: 0; }
+.left-stack .lab-fields input { width: 6.25rem; }
+.field-point-button[aria-pressed='true'] {
+  border-color: #ffd078;
+  background: #3b2b18;
+}

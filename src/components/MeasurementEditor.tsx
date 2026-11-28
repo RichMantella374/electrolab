@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Dimension } from '../geometry/presets';
@@ -37,7 +38,7 @@ export default function MeasurementEditor({ dimension, point, onSave, onDelete }
           <label>Y (m)<input inputMode="decimal" value={y} onChange={event => setY(event.target.value)} /></label>
         )}
         <button type="submit">{point ? 'Guardar punto' : 'Agregar punto'}</button>
-        {onDelete && <button type="button" onClick={onDelete}>Eliminar P{point?.id}</button>}
+        {onDelete && <button type="button" onClick={onDelete}><Icon name="delete" /> Eliminar P{point?.id}</button>}
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
     </form>

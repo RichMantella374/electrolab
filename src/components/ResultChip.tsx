@@ -1,14 +1,16 @@
+import Icon from './Icon';
+import type { IconName } from './Icon';
 import type { ReactNode } from 'react';
 
 export default function ResultChip({ icon, label, children, highlighted }: {
-  icon: string;
+  icon: IconName;
   label: string;
   children: ReactNode;
   highlighted?: boolean;
 }) {
   return (
     <div className={highlighted ? 'net-force' : undefined}>
-      <dt><span className="result-icon" aria-hidden="true">{icon}</span>{label}</dt>
+      <dt><span className="result-icon"><Icon name={icon} /></span>{label}</dt>
       <dd>{children}</dd>
     </div>
   );

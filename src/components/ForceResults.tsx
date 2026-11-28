@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import Chip, { ScientificValue } from './ResultChip';
 import { chargeAppearance } from '../types/chargeAppearance';
 import { formatLength } from '../geometry/segments';
@@ -15,17 +16,17 @@ type ForceResultsProps = {
 };
 
 const icons = {
-  Carga: '⊕',
-  Posición: '⌖',
-  Distancia: '↔',
-  Fx: '→',
-  Fy: '↑',
-  Magnitud: '‖F‖',
-  Ángulo: '∠',
-  Sentido: '⇄',
-  Δx: '↔',
-  Δy: '↕',
-};
+  Carga: 'charge',
+  Posición: 'position',
+  Distancia: 'distance',
+  Fx: 'x',
+  Fy: 'y',
+  Magnitud: 'magnitude',
+  Ángulo: 'angle',
+  Sentido: 'directions',
+  Δx: 'x',
+  Δy: 'y',
+} as const;
 
 function ResultChip({ label, ...props }: Omit<React.ComponentProps<typeof Chip>, 'label' | 'icon'> & { label: keyof typeof icons }) {
   return <Chip label={label} icon={icons[label]} {...props} />;
@@ -52,7 +53,7 @@ export default function ForceResults({ result, selected, charges, dimension }: F
 
   return (
     <aside className="results-panel" aria-labelledby="results-title">
-      <h2 id="results-title">Fuerzas <span className="panel-unit">N</span></h2>
+      <h2 id="results-title" className="icon-heading"><Icon name="vector" /> Fuerzas <span className="panel-unit">N</span></h2>
       {selected && (
         <section className="target" aria-label="Carga seleccionada">
           <h3>Carga seleccionada <span className="result-charge" style={{ borderColor: chargeAppearance(selected).accent }}>q{selected.id}</span></h3>

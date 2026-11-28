@@ -34,14 +34,12 @@ type SimulationCanvasProps = {
   style: PlaneStyle;
   forceResult: ReturnType<typeof calculateForces> | null;
   layers: GeometryLayers & { labels: boolean; magnitudes: boolean; angles: boolean; vectors: boolean };
-  mode: 'select' | 'place' | 'measure';
   measurements: readonly FieldMeasurement[];
   selectedPointId: number | null;
   fieldLayers: FieldLayers;
-  onPointClick: (id: number) => void;
-  onChargeClick: (id: number) => void;
+  onElementClick: (element: MovableElement) => void;
   onPositionClick: (x: number, y: number) => void;
-  onDragStart: (element: MovableElement) => void;
+  onDragStart: (element?: MovableElement) => void;
   onElementMove: (element: MovableElement, position: Vector2) => void;
   dragError: string | null;
 };
@@ -49,8 +47,8 @@ type SimulationCanvasProps = {
 type ActiveDrag = MovableElement | { kind: 'background' };
 
 export default function SimulationCanvas({
-  charges, selected, edges, dimension, style, forceResult, layers, mode, onChargeClick, onPositionClick,
-  measurements, selectedPointId, fieldLayers, onPointClick, onDragStart, onElementMove, dragError,
+  charges, selected, edges, dimension, style, forceResult, layers, onPositionClick,
+  measurements, selectedPointId, fieldLayers, onElementClick, onDragStart, onElementMove, dragError,
 }: SimulationCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dragRef = useRef<PointerDrag | null>(null);
@@ -177,16 +175,11 @@ export default function SimulationCanvas({
   }
 
   function handleCanvasPress(drag: PointerDrag) {
-    if (drag.target?.kind === 'point') {
-      onPointClick(drag.target.id);
+    if (drag.target) {
+      const { kind, id } = drag.target;
+      onElementClick({ kind, id });
       return;
     }
-    if (drag.target?.kind === 'charge') {
-      if (mode === 'measure') onPositionClick(drag.target.position.x, drag.target.position.y);
-      else onChargeClick(drag.target.id);
-      return;
-    }
-
     const world = toWorldPoint(drag.latest.canvas, drag.view);
     const x = Math.round(world.x * 2) / 2;
     const y = dimension === '1D' ? 0 : Math.round(world.y * 2) / 2;
@@ -205,7 +198,7 @@ export default function SimulationCanvas({
     if (!updatePointerDrag(drag, sample)) return false;
     if (!wasMoving) {
       setDragging(drag.target ?? { kind: 'background' });
-      if (drag.target) onDragStart(drag.target);
+      onDragStart(drag.target);
     }
     return true;
   }

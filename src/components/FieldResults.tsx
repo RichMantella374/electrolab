@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { formatLength } from '../geometry/segments';
 import type { Dimension } from '../geometry/presets';
 import type { FieldMeasurement } from '../types/MeasurementPoint';
@@ -7,15 +8,15 @@ import ResultChip, { ScientificValue } from './ResultChip';
 function Components({ field, total = false }: { field: Vector2; total?: boolean }) {
   return (
     <>
-      <ResultChip icon="→" label={total ? 'Ex total' : 'Ex'}><ScientificValue value={field.x} unit="N/C" /></ResultChip>
-      <ResultChip icon="↑" label={total ? 'Ey total' : 'Ey'}><ScientificValue value={field.y} unit="N/C" /></ResultChip>
+      <ResultChip icon="x" label={total ? 'Ex total' : 'Ex'}><ScientificValue value={field.x} unit="N/C" /></ResultChip>
+      <ResultChip icon="y" label={total ? 'Ey total' : 'Ey'}><ScientificValue value={field.y} unit="N/C" /></ResultChip>
     </>
   );
 }
 
 function Direction({ angle }: { angle: number | null }) {
   return (
-    <ResultChip icon="∠" label="Dirección">
+    <ResultChip icon="angle" label="Dirección">
       {angle === null ? 'Campo nulo' : `${angle.toFixed(1)}° desde +X`}
     </ResultChip>
   );
@@ -29,23 +30,23 @@ export default function FieldResults({ measurements, selectedId, dimension, onSe
 }) {
   return (
     <section className="results-panel field-results" aria-labelledby="field-results-title">
-      <h2 id="field-results-title">Campo eléctrico <span className="panel-unit">N/C</span></h2>
+      <h2 id="field-results-title" className="icon-heading"><Icon name="point" /> Campo eléctrico <span className="panel-unit">N/C</span></h2>
       {!measurements.length && <p className="empty-results">Usa «Medir campo» para agregar puntos de observación.</p>}
       {measurements.map(({ point, result }) => (
         <section key={point.id} className="net-summary">
           <button type="button" className="charge-item field-point-button" aria-pressed={selectedId === point.id}
             onClick={() => onSelect(point.id)}>
-            <strong><i className="point-icon" aria-hidden="true"><span>P</span></i> P{point.id}</strong>
+            <strong><Icon name="point" /> P{point.id}</strong>
             <span>{dimension === '1D' ? `x = ${formatLength(point.x)}` : `(${formatLength(point.x)}, ${formatLength(point.y)})`} m</span>
           </button>
           {result.ok ? (
             <>
               <dl className="measurements">
                 <Components field={result.total} total />
-                <ResultChip icon="‖E‖" label="Magnitud" highlighted><ScientificValue value={result.magnitude} unit="N/C" /></ResultChip>
+                <ResultChip icon="magnitude" label="Magnitud" highlighted><ScientificValue value={result.magnitude} unit="N/C" /></ResultChip>
                 <Direction angle={result.direction} />
                 {dimension === '1D' && (
-                  <ResultChip icon="⇄" label="Sentido">
+                  <ResultChip icon="directions" label="Sentido">
                     {result.total.x > 0 ? '+X' : result.total.x < 0 ? '−X' : 'Nulo'}
                   </ResultChip>
                 )}
@@ -59,7 +60,7 @@ export default function FieldResults({ measurements, selectedId, dimension, onSe
                         <h3>Campo de q{sourceId}</h3>
                         <dl className="measurements">
                           <Components field={field} />
-                          <ResultChip icon="‖E‖" label="Magnitud"><ScientificValue value={magnitude} unit="N/C" /></ResultChip>
+                          <ResultChip icon="magnitude" label="Magnitud"><ScientificValue value={magnitude} unit="N/C" /></ResultChip>
                           <Direction angle={direction} />
                         </dl>
                       </li>
