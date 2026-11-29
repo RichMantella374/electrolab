@@ -1,52 +1,72 @@
+import type { CanvasLabels } from './canvasLabels';
 import type { Charge } from '../types/Charge';
 import type { Vector2 } from '../types/vectors';
+import { chargeAppearance } from '../types/chargeAppearance';
+import type { PlanePalette, PlaneStyle } from './planePalette';
+
+export const CHARGE_HIT_RADIUS = 23;
+
+type ChargeOptions = {
+  selectedId: number | undefined;
+  draggingId?: number;
+  rejected?: boolean;
+  style: PlaneStyle;
+  labels: boolean;
+  magnitudes: boolean;
+};
 
 export function drawCharges(
   ctx: CanvasRenderingContext2D,
   charges: readonly Charge[],
   toCanvas: (charge: Charge) => Vector2,
-  selectedId: number | undefined,
-  showLabels: boolean,
+  palette: PlanePalette,
+  annotations: CanvasLabels,
+  { selectedId, draggingId, rejected, style, labels, magnitudes }: ChargeOptions,
 ) {
-  const palette = getComputedStyle(ctx.canvas);
-  const positive = palette.getPropertyValue('--positive').trim() || '#e34459';
-  const negative = palette.getPropertyValue('--negative').trim() || '#2973df';
+  const modern = style === 'modern';
+  const radius = 15;
   ctx.save();
   ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
 
-  charges.forEach((charge) => {
-    const { x: px, y: py } = toCanvas(charge);
-    const color = charge.q > 0 ? positive : negative;
-    const gradient = ctx.createRadialGradient(px - 6, py - 8, 1, px, py, 18);
-    gradient.addColorStop(0, color);
-    gradient.addColorStop(1, charge.q > 0 ? '#a51d36' : '#174b9d');
-
+  for (const charge of charges) {
+    const { x, y } = toCanvas(charge);
+    annotations.reserve({ x, y }, 22);
+    const { body, accent, sign } = chargeAppearance(charge);
     ctx.beginPath();
-    ctx.arc(px, py, 18, 0, Math.PI * 2);
-    ctx.fillStyle = gradient;
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 9;
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = body;
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = modern ? 10 : 4;
     ctx.fill();
     ctx.shadowBlur = 0;
+    ctx.strokeStyle = modern ? accent : body;
+    ctx.lineWidth = modern ? 1.5 : 2;
+    ctx.stroke();
 
-    if (charge.id === selectedId) {
+    const dragging = charge.id === draggingId;
+    if (dragging || charge.id === selectedId) {
       ctx.beginPath();
-      ctx.arc(px, py, 22, 0, Math.PI * 2);
-      ctx.strokeStyle = '#1f2933';
-      ctx.lineWidth = 2;
+      ctx.arc(x, y, radius + 5, 0, Math.PI * 2);
+      ctx.strokeStyle = dragging ? (rejected ? palette.dragRejected : palette.net) : palette.text;
+      ctx.lineWidth = dragging ? 3 : 1.5;
       ctx.stroke();
     }
 
-    ctx.fillStyle = 'white';
-    ctx.font = 'bold 22px Arial';
-    ctx.fillText(charge.q > 0 ? '+' : '−', px, py + 7);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 21px Arial';
+    ctx.fillText(sign, x, y + 1);
 
-    if (showLabels) {
-      ctx.fillStyle = '#1f2933';
-      ctx.font = 'bold 13px Arial';
-      ctx.fillText(`q${charge.id} · ${charge.q > 0 ? '+' : ''}${charge.q} µC`, px, py - 29);
+    const id = labels ? `q${charge.id}` : '';
+    const value = magnitudes ? `${charge.q > 0 ? '+' : ''}${charge.q} µC` : '';
+    const label = [id, value].filter(Boolean).join(' · ');
+    if (label && annotations.visible({ x, y })) {
+      annotations.add({
+        text: label, priority: charge.id === selectedId ? 7 : 6,
+        positions: [-37, 37, -56, 56].map(offset => ({ x, y: y + offset })),
+      });
     }
-  });
+  }
 
   ctx.restore();
 }
