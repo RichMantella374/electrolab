@@ -1,24 +1,29 @@
 import Icon from './components/Icon';
 import SegmentedControl from './components/SegmentedControl';
-import { useMemo, useState } from 'react';
-import type { SetStateAction } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import ElementPalette from './components/ElementPalette';
+import { beginDrag, commitExperiment, createHistory, endDrag, historyShortcut, travelHistory } from './simulation/history';
+import type { Experiment } from './simulation/history';
+import { placeElement } from './simulation/placement';
+import type { PaletteElement } from './simulation/placement';
+import type { PlaneHandle } from './components/SimulationCanvas';
 import { elementClick } from './simulation/selection';
 import type { InteractionMode } from './simulation/selection';
 import { moveElement } from './simulation/moveElement';
-import type { MovableElement, Scene } from './simulation/moveElement';
+import type { MovableElement } from './simulation/moveElement';
 import { formatLength } from './geometry/segments';
 import FieldResults from './components/FieldResults';
 import MeasurementEditor from './components/MeasurementEditor';
 import { calculateElectricField } from './physics/electricField';
 import { validateMeasurement, validateMeasurements } from './validation/measurements';
-import type { FieldLayers, MeasurementPoint } from './types/MeasurementPoint';
+import type { FieldLayers } from './types/MeasurementPoint';
 import type { Vector2 } from './types/vectors';
 import ChargeEditor from './components/ChargeEditor';
 import ConfigurationSelector from './components/ConfigurationSelector';
-import type { Configuration, Dimension, GeometryEdge } from './geometry/presets';
+import type { Configuration, Dimension } from './geometry/presets';
 import type { PlaneStyle } from './canvas/planePalette';
 import { chargeAppearance } from './types/chargeAppearance';
-import { hasPosition, validateConfiguration } from './validation/charges';
+import { validateConfiguration } from './validation/charges';
 import ForceResults from './components/ForceResults';
 import SimulationCanvas from './components/SimulationCanvas';
 import type { Charge } from './types/Charge';
@@ -34,29 +39,21 @@ const initialCharges: Charge[] = [
 ];
 
 function App() {
-  const [scene, setScene] = useState<Scene>({ charges: initialCharges, points: [], dragError: null });
-  const { charges, points, dragError } = scene;
-
-  function setCharges(update: SetStateAction<Charge[]>) {
-    setScene(previous => ({ ...previous, charges: typeof update === 'function' ? update(previous.charges) : update }));
-  }
-
-  function setPoints(update: SetStateAction<MeasurementPoint[]>) {
-    setScene(previous => ({ ...previous, points: typeof update === 'function' ? update(previous.points) : update }));
-  }
-  const [sign, setSign] = useState<1 | -1>(1);
+  const [history, setHistory] = useState(() => createHistory({
+    charges: initialCharges, points: [], dragError: null, dimension: '2D', edges: [],
+    nextChargeId: 4, nextPointId: 1, selectedId: initialCharges[0].id, selectedPointId: null,
+  }));
+  const scene = history.present;
+  const { charges, points, dragError, dimension, edges, selectedId, selectedPointId, nextPointId } = scene;
+  const planeRef = useRef<PlaneHandle>(null);
+  const [sign, setSign] = useState<-1 | 0 | 1>(1);
   const [mode, setMode] = useState<InteractionMode>('select');
-  const [selectedId, setSelectedId] = useState<number | null>(initialCharges[0].id);
   // Solo un clic en el plano, en modo selección, prepara la eliminación.
   const [armedElement, setArmedElement] = useState<MovableElement | null>(null);
-  const [dimension, setDimension] = useState<Dimension>('2D');
   const [style, setStyle] = useState<PlaneStyle>('phet');
   const [geometryVisible, setGeometryVisible] = useState(true);
   const [geometryMode, setGeometryMode] = useState<GeometryMode>('layers');
-  const [edges, setEdges] = useState<GeometryEdge[]>([]);
   const [planeError, setPlaneError] = useState<string | null>(null);
-  const [selectedPointId, setSelectedPointId] = useState<number | null>(null);
-  const [nextPointId, setNextPointId] = useState(1);
   const [fieldLayers, setFieldLayers] = useState<FieldLayers>({ individual: false, total: true, labels: true });
   const [layers, setLayers] = useState({
     connections: true, sides: true, diagonals: true, angles: false, distances: true, vectors: true, labels: true, magnitudes: true,
@@ -80,56 +77,118 @@ function App() {
     points.map(point => ({ point, result: calculateElectricField(charges, point) })), [charges, points]);
   const selectedPoint = points.find(point => point.id === selectedPointId);
 
+  function commit(update: (state: Experiment) => Experiment) {
+    setHistory(previous => commitExperiment(previous, update));
+  }
+
+  function updateSelection(update: Partial<Pick<Experiment, 'selectedId' | 'selectedPointId'>>) {
+    setHistory(previous => ({ ...previous, present: { ...previous.present, ...update } }));
+  }
+
+  const historyAction = useCallback((direction: 'undo' | 'redo') => {
+    setHistory(previous => travelHistory(previous, direction));
+    setArmedElement(null);
+    setPlaneError(null);
+  }, []);
+
+  useEffect(() => {
+    function keydown(event: KeyboardEvent) {
+      const action = historyShortcut(event);
+      if (!action || event.defaultPrevented) return;
+      event.preventDefault();
+      historyAction(action);
+    }
+    window.addEventListener('keydown', keydown);
+    return () => window.removeEventListener('keydown', keydown);
+  }, [historyAction]);
+
   function selectPoint(id: number) {
-    setSelectedPointId(id);
+    updateSelection({ selectedPointId: id });
     setMode('measure');
     setArmedElement(null);
     setPlaneError(null);
   }
 
   function savePoint(position: Vector2, id?: number) {
-    const point = { ...position, y: dimension === '1D' ? 0 : position.y, id: id ?? nextPointId };
+    if (id === undefined) return createPlacement('point', position);
+    const point = { ...position, y: dimension === '1D' ? 0 : position.y, id };
     const error = validateMeasurement(point, charges);
     if (error) return error;
     if (points.some(other => other.id !== id && other.x === point.x && other.y === point.y)) {
       return 'Ya existe un punto de medición en esas coordenadas.';
     }
 
-    if (id === undefined) {
-      setPoints(previous => [...previous, point]);
-      setNextPointId(nextPointId + 1);
-    } else {
-      setPoints(previous => previous.map(other => other.id === id ? point : other));
-    }
+    commit(state => {
+      const previous = state.points.find(item => item.id === id);
+      if (!previous || (previous.x === point.x && previous.y === point.y)) return state;
+      return { ...state, points: state.points.map(other => other.id === id ? point : other), selectedPointId: id };
+    });
     selectPoint(point.id);
     return null;
   }
 
   function deletePoint(id: number) {
-    setPoints(previous => previous.filter(point => point.id !== id));
+    commit(state => ({ ...state, points: state.points.filter(point => point.id !== id), selectedPointId: null }));
     setArmedElement(null);
-    setSelectedPointId(null);
     setPlaneError(null);
   }
 
   function startDrag(element?: MovableElement) {
     setArmedElement(null);
     setPlaneError(null);
-    setScene(previous => previous.dragError ? { ...previous, dragError: null } : previous);
-    if (element?.kind === 'charge') setSelectedId(element.id);
-    if (element?.kind === 'point') setSelectedPointId(element.id);
+    if (!element) return;
+    setHistory(previous => {
+      const started = beginDrag(previous);
+      return {
+        ...started,
+        present: {
+          ...started.present, dragError: null,
+          ...(element.kind === 'charge' ? { selectedId: element.id } : { selectedPointId: element.id }),
+        },
+      };
+    });
   }
 
   function dragElement(element: MovableElement, position: Vector2) {
-    setScene(previous => moveElement(previous, element, position, dimension));
+    setHistory(previous => previous.dragBase ? {
+      ...previous,
+      present: { ...previous.present, ...moveElement(previous.present, element, position, previous.present.dimension) },
+    } : previous);
   }
 
-  function choosePlacement(nextSign: 1 | -1) {
-    setSign(nextSign);
-    setMode('place');
+  function finishDrag(cancelled: boolean) {
+    setHistory(previous => endDrag(previous, cancelled));
+  }
+
+  function createPlacement(element: PaletteElement, position: Vector2) {
+    const result = placeElement(scene, element, position);
+    if (!result.state) return result.error;
+    commit(state => placeElement(state, element, position).state ?? state);
     setArmedElement(null);
+    if (element === 'point') setMode('measure');
+    return null;
   }
 
+  function chooseTool(element: PaletteElement) {
+    if (element === 'point') setMode('measure');
+    else {
+      setSign(element);
+      setMode('place');
+    }
+    setArmedElement(null);
+    setPlaneError(null);
+  }
+
+  function checkPaletteDrop(element: PaletteElement, client: Vector2) {
+    const position = planeRef.current?.positionAt(client);
+    if (!position) return 'outside';
+    return placeElement(scene, element, position).state ? 'valid' : 'invalid';
+  }
+
+  function dropFromPalette(element: PaletteElement, client: Vector2) {
+    const position = planeRef.current?.positionAt(client);
+    if (position) setPlaneError(createPlacement(element, position));
+  }
   function chooseSelection() {
     setMode('select');
     setArmedElement(null);
@@ -143,7 +202,7 @@ function App() {
     if (target.kind === 'point') {
       if (click.remove) deletePoint(target.id);
       else if (mode === 'place') selectPoint(target.id);
-      else setSelectedPointId(target.id);
+      else updateSelection({ selectedPointId: target.id });
       return;
     }
 
@@ -153,11 +212,14 @@ function App() {
     }
 
     if (click.remove) {
-      setCharges(previous => previous.filter(charge => charge.id !== target.id));
-      setEdges(previous => previous.filter(edge => edge.from !== target.id && edge.to !== target.id));
-      setSelectedId(null);
+      commit(state => ({
+        ...state,
+        charges: state.charges.filter(charge => charge.id !== target.id),
+        edges: state.edges.filter(edge => edge.from !== target.id && edge.to !== target.id),
+        selectedId: null,
+      }));
     } else {
-      setSelectedId(target.id);
+      updateSelection({ selectedId: target.id });
       if (mode === 'place') setMode('select');
     }
   }
@@ -169,34 +231,24 @@ function App() {
     }
 
     if (mode === 'select') {
-      setSelectedId(null);
-      setSelectedPointId(null);
+      updateSelection({ selectedId: null, selectedPointId: null });
       return;
     }
 
-    const positionY = dimension === '1D' ? 0 : y;
-    if (hasPosition(charges, x, positionY)) return;
-    const nextId = Math.max(0, ...charges.map(charge => charge.id)) + 1;
-    const next = [...charges, { id: nextId, x, y: positionY, q: sign }];
-    const error = validateConfiguration(next) ?? validateMeasurements(points, next);
-    setPlaneError(error);
-    if (!error) setCharges(next);
+    setPlaneError(createPlacement(sign, { x, y }));
   }
 
   function selectFromList(id: number) {
-    setSelectedId(id);
+    updateSelection({ selectedId: id });
     setMode('select');
     setArmedElement(null);
   }
 
   function clearPlane() {
-    setCharges([]);
-    setPoints([]);
-    setSelectedPointId(null);
-    setNextPointId(1);
-    setEdges([]);
+    commit(state => state.charges.length || state.points.length || state.edges.length ? {
+      ...state, charges: [], points: [], edges: [], selectedId: null, selectedPointId: null, dragError: null,
+    } : state);
     setPlaneError(null);
-    setSelectedId(null);
     setArmedElement(null);
     setMode('select');
   }
@@ -211,11 +263,11 @@ function App() {
     if (configuration.dimension === '1D' && points.some(point => point.y !== 0) &&
       !window.confirm('Esta configuración moverá los puntos de medición al eje X. ¿Continuar?')) return null;
 
-    setPoints(projectedPoints);
-    setCharges(configuration.charges);
-    setDimension(configuration.dimension);
-    setEdges(configuration.edges);
-    setSelectedId(configuration.charges[0]?.id ?? null);
+    commit(state => ({
+      ...state, ...configuration, points: projectedPoints,
+      selectedId: configuration.charges[0]?.id ?? null, dragError: null,
+      nextChargeId: Math.max(state.nextChargeId, 1 + Math.max(0, ...configuration.charges.map(charge => charge.id))),
+    }));
     setArmedElement(null);
     setMode('select');
     setPlaneError(null);
@@ -240,12 +292,10 @@ function App() {
         ? 'Pasar a 1D moverá las cargas y los puntos de medición al eje X y quitará los lados y diagonales. ¿Continuar?'
         : 'Pasar a 1D moverá las cargas y los puntos de medición al eje X (y = 0). ¿Continuar?';
       if (!window.confirm(message)) return;
-      setCharges(projected);
-      setPoints(projectedPoints);
-      setEdges([]);
+      commit(state => ({ ...state, charges: projected, points: projectedPoints, edges: [], dimension: next }));
+    } else {
+      commit(state => ({ ...state, dimension: next }));
     }
-
-    setDimension(next);
     setArmedElement(null);
     setPlaneError(null);
   }
@@ -254,7 +304,11 @@ function App() {
     const next = charges.map(charge => charge.id === updated.id ? updated : charge);
     const error = validateConfiguration(next) ?? validateMeasurements(points, next);
     if (error) return error;
-    setCharges(next);
+    commit(state => {
+      const previous = state.charges.find(charge => charge.id === updated.id);
+      return !previous || (previous.x === updated.x && previous.y === updated.y && previous.q === updated.q)
+        ? state : { ...state, charges: next };
+    });
     setArmedElement(null);
     setPlaneError(null);
     return null;
@@ -268,6 +322,10 @@ function App() {
           <p>Simulador de electrostática</p>
         </div>
         <div className="toolbar">
+          <button type="button" disabled={!history.past.length || Boolean(history.dragBase)} title="Deshacer (Ctrl + Z)"
+            onClick={() => historyAction('undo')}><Icon name="undo" /> Deshacer</button>
+          <button type="button" disabled={!history.future.length || Boolean(history.dragBase)} title="Rehacer (Ctrl + Y)"
+            onClick={() => historyAction('redo')}><Icon name="redo" /> Rehacer</button>
           <button type="button" onClick={clearPlane}>Limpiar plano</button>
           <button type="button" onClick={restoreExample}>Restaurar ejemplo</button>
         </div>
@@ -306,31 +364,10 @@ function App() {
                 >
                   <Icon name="select" /><Icon name="delete" /> Seleccionar / eliminar
                 </button>
-                <button
-                  type="button"
-                  className="positive"
-                  aria-pressed={mode === 'place' && sign === 1}
-                  onClick={() => choosePlacement(1)}
-                >
-                  <Icon name="plus" /> Positiva
-                </button>
-                <button
-                  type="button"
-                  className="negative"
-                  aria-pressed={mode === 'place' && sign === -1}
-                  onClick={() => choosePlacement(-1)}
-                >
-                  <Icon name="minus" /> Negativa
-                </button>
-                <button type="button" className="select-mode" aria-pressed={mode === 'measure'} onClick={() => {
-                  setMode('measure');
-                  setArmedElement(null);
-                  setPlaneError(null);
-                }}>
-                  <Icon name="point" /> Medir campo
-                </button>
               </div>
             </div>
+            <ElementPalette active={mode === 'measure' ? 'point' : mode === 'place' ? sign : null}
+              onChoose={chooseTool} checkDrop={checkPaletteDrop} onDrop={dropFromPalette} />
             <div className="layer-switches" role="group" aria-label="Controles rápidos del plano">
               <button type="button" aria-pressed={geometryVisible} onClick={() => setGeometryVisible(value => !value)}>
                 <Icon name="geometry" /> Geometría
@@ -352,6 +389,7 @@ function App() {
             </div>
             <div className="canvas-frame" data-plane-style={style}>
               <SimulationCanvas
+                ref={planeRef}
                 charges={charges}
                 selected={selected}
                 edges={edges}
@@ -363,6 +401,7 @@ function App() {
                 fieldLayers={fieldLayers}
                 onElementClick={handleElementClick}
                 onDragStart={startDrag}
+                onDragEnd={finishDrag}
                 onElementMove={dragElement}
                 dragError={dragError}
                 layers={visibleLayers}

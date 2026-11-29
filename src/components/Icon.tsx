@@ -1,4 +1,6 @@
 const paths = {
+  undo: 'M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3',
+  redo: 'm15 5 5 5-5 5m5-5H10a5 5 0 0 0 0 10h3',
   select: 'M4 3l14 9-7 1-3 7z',
   delete: 'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
   plus: 'M12 5v14M5 12h14',

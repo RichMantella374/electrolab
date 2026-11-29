@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { PointerEvent } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import type { PointerEvent, Ref } from 'react';
 import { backgroundDragViewport, beginPointerDrag, elementDragPosition, updatePointerDrag } from '../canvas/pointerDrag';
 import type { PointerDrag } from '../canvas/pointerDrag';
 import type { MovableElement } from '../simulation/moveElement';
@@ -23,8 +23,10 @@ import type { GeometryLayers } from '../geometry/segments';
 import type { Dimension, GeometryEdge } from '../geometry/presets';
 import type { Charge } from '../types/Charge';
 
-import { canvasResolution, clientToPlane, PLANE_WIDTH as WIDTH, PLANE_HEIGHT as HEIGHT } from '../canvas/canvasResolution';
+import { canvasResolution, clientToPlane, containsClientPoint, PLANE_WIDTH as WIDTH, PLANE_HEIGHT as HEIGHT } from '../canvas/canvasResolution';
 import { createCanvasLabels } from '../canvas/canvasLabels';
+
+export type PlaneHandle = { positionAt: (client: Vector2) => Vector2 | null };
 
 type SimulationCanvasProps = {
   charges: readonly Charge[];
@@ -39,7 +41,9 @@ type SimulationCanvasProps = {
   fieldLayers: FieldLayers;
   onElementClick: (element: MovableElement) => void;
   onPositionClick: (x: number, y: number) => void;
+  ref?: Ref<PlaneHandle>;
   onDragStart: (element?: MovableElement) => void;
+  onDragEnd?: (cancelled: boolean) => void;
   onElementMove: (element: MovableElement, position: Vector2) => void;
   dragError: string | null;
 };
@@ -48,7 +52,7 @@ type ActiveDrag = MovableElement | { kind: 'background' };
 
 export default function SimulationCanvas({
   charges, selected, edges, dimension, style, forceResult, layers, onPositionClick,
-  measurements, selectedPointId, fieldLayers, onElementClick, onDragStart, onElementMove, dragError,
+  measurements, selectedPointId, fieldLayers, onElementClick, onDragStart, onElementMove, dragError, onDragEnd, ref,
 }: SimulationCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dragRef = useRef<PointerDrag | null>(null);
@@ -148,6 +152,19 @@ export default function SimulationCanvas({
     return () => canvas.removeEventListener('wheel', onWheel);
   }, []);
 
+  function placementPosition(pixel: Vector2, viewport: Viewport) {
+    const world = toWorldPoint(pixel, viewport);
+    return { x: Math.round(world.x * 2) / 2, y: dimension === '1D' ? 0 : Math.round(world.y * 2) / 2 };
+  }
+
+  useImperativeHandle(ref, () => ({
+    positionAt(client) {
+      const rect = canvasRef.current?.getBoundingClientRect();
+      if (!rect || !containsClientPoint(client.x, client.y, rect)) return null;
+      return placementPosition(clientToPlane(client.x, client.y, rect), view);
+    },
+  }));
+
   function pointerSample(event: PointerEvent<HTMLCanvasElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
     return {
@@ -180,9 +197,7 @@ export default function SimulationCanvas({
       onElementClick({ kind, id });
       return;
     }
-    const world = toWorldPoint(drag.latest.canvas, drag.view);
-    const x = Math.round(world.x * 2) / 2;
-    const y = dimension === '1D' ? 0 : Math.round(world.y * 2) / 2;
+    const { x, y } = placementPosition(drag.latest.canvas, drag.view);
     onPositionClick(x, y);
   }
 
@@ -236,6 +251,7 @@ export default function SimulationCanvas({
       if (trackDrag(drag, pointerSample(event))) applyDrag(drag);
       else handleCanvasPress(drag);
     }
+    if (drag.moved && drag.target) onDragEnd?.(cancelled);
     dragRef.current = null;
     setDragging(null);
     setHovering(!cancelled && Boolean(drag.target));

@@ -48,10 +48,13 @@ test('App clears pending deletions on drag, list selection, tool changes and emp
   const hooks = {
     useState(initial) {
       const index = slot++;
-      if (!(index in state)) state[index] = initial;
+      if (!(index in state)) state[index] = typeof initial === 'function' ? initial() : initial;
       return [state[index], update => { state[index] = typeof update === 'function' ? update(state[index]) : update; }];
     },
     useMemo: callback => callback(),
+    useCallback: callback => callback,
+    useEffect() {},
+    useRef: current => ({ current }),
   };
   const modules = new Map();
   function load(file) {
@@ -62,6 +65,7 @@ test('App clears pending deletions on drag, list selection, tool changes and emp
     const module = { exports: {} };
     const require = id => {
       if (id === 'react') return hooks;
+      if (id === 'react-dom') return { createPortal() {} };
       if (id === 'react/jsx-runtime') return { jsx, jsxs: jsx };
       if (id.endsWith('.css')) return {};
       const filename = resolve(dirname(file), id);
@@ -84,7 +88,7 @@ test('App clears pending deletions on drag, list selection, tool changes and emp
   const toolbar = label => find(render(), node => node.type === 'button' && node.props.className === 'select-mode' &&
     node.props.children.some(child => typeof child === 'string' && child.trim() === label)).props.onClick();
 
-  toolbar('Medir campo');
+  component('ElementPalette').onChoose('point');
   canvas().onPositionClick(0, 1);
   toolbar('Seleccionar / eliminar');
   canvasClick(point);
@@ -98,6 +102,7 @@ test('App clears pending deletions on drag, list selection, tool changes and emp
   canvasClick(point);
   canvas().onDragStart(point);
   canvas().onElementMove(point, { x: 1, y: 1 });
+  canvas().onDragEnd(false);
   canvasClick(point);
   assert.equal(fields().measurements.length, 1);
   assert.equal(fields().measurements[0].point.x, 1);

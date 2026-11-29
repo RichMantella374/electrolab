@@ -17,3 +17,7 @@ export function clientToPlane(x: number, y: number, rect: Pick<DOMRect, 'left' |
     y: (y - rect.top) * PLANE_HEIGHT / rect.height,
   };
 }
+
+export function containsClientPoint(x: number, y: number, rect: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>) {
+  return x >= rect.left && x < rect.left + rect.width && y >= rect.top && y < rect.top + rect.height;
+}
