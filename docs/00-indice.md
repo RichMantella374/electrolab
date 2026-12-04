@@ -6,6 +6,13 @@ Documentación de la rama `feature/seleccion-captura-zoom` en la revisión `0158
 
 Empieza por la [arquitectura](01-arquitectura.md) para seguir una interacción de principio a fin, o por la [guía de estudio](02-guia-de-estudio.md) para avanzar con ejercicios. Cada ficha enlaza el archivo original, los bloques citados y sus módulos relacionados. Los números corresponden a la revisión indicada.
 
+## Guardado y apertura de experimentos en main
+
+- [Formato JSON y uso](03-experimentos-json.md)
+- [Controles de archivo](archivos/src-components-ExperimentFiles-tsx.md)
+- [Esquema, validación e importación](archivos/src-simulation-experimentFile-ts.md)
+- [Pruebas de archivos JSON](archivos/tests-experimentFile-test-mjs.md)
+
 ## Diagramas
 
 - [Arranque, estado y resultados](diagramas/flujo-general.md)
@@ -100,4 +107,4 @@ Empieza por la [arquitectura](01-arquitectura.md) para seguir una interacción d
 
 ## Alcance del inventario
 
-Se incluyen todos los módulos TypeScript y TSX de `src/`, las dos hojas CSS, los cinco archivos de pruebas, la configuración raíz, el HTML y el favicon activo. `package-lock.json`, `node_modules/` y `dist/` son artefactos generados y quedan fuera. `README.md` conserva instrucciones de la plantilla y `changes.txt` es un registro de cambios. `src/assets/hero.png`, `src/assets/react.svg`, `src/assets/vite.svg` y `public/icons.svg` están versionados y carecen de uso en la interfaz actual. El catálogo SVG que sí usa la interfaz vive en [Icon.tsx](archivos/src-components-Icon-tsx.md).
+El inventario de la revisión histórica incluye todos los módulos TypeScript y TSX de `src/`, las dos hojas CSS, los cinco archivos de pruebas, la configuración raíz, el HTML y el favicon activo. `package-lock.json`, `node_modules/` y `dist/` son artefactos generados y quedan fuera. `README.md` conserva instrucciones de la plantilla y `changes.txt` es un registro de cambios. `src/assets/hero.png`, `src/assets/react.svg`, `src/assets/vite.svg` y `public/icons.svg` están versionados y carecen de uso en la interfaz actual. El catálogo SVG que sí usa la interfaz vive en [Icon.tsx](archivos/src-components-Icon-tsx.md).

@@ -10,7 +10,7 @@ Hoja importada por App. Lee tokens globales, selectores JSX y atributos como `ar
 
 ## Contenedor y orden inicial
 
-[Fuente, líneas 1–6](../../src/App.css#L1-L6)
+[Fuente, líneas 1–6](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/App.css#L1-L6)
 
 ```css
 .app {
@@ -25,7 +25,7 @@ El contenedor limita el ancho y habilita consultas por tamaño. Los estilos de 8
 
 ## Área de dibujo
 
-[Fuente, líneas 105–119](../../src/App.css#L105-L119)
+[Fuente, líneas 105–119](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/App.css#L105-L119)
 
 ```css
 .canvas-frame {
@@ -49,7 +49,7 @@ El Canvas conserva relación 900/560 y ocupa el ancho del marco. Estas dimension
 
 ## Paneles y rejilla adaptable
 
-[Fuente, líneas 210–279](../../src/App.css#L210-L279)
+[Fuente, líneas 210–279](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/App.css#L210-L279)
 
 ```css
 .measurements {
@@ -128,7 +128,7 @@ Las mediciones usan Grid con mínimo por celda, envoltura de valores y resaltado
 
 ## Controles, leyenda y arrastre
 
-[Fuente, líneas 516–541](../../src/App.css#L516-L541)
+[Fuente, líneas 516–541](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/App.css#L516-L541)
 
 ```css
 .canvas-frame {
@@ -163,7 +163,7 @@ Estos selectores colocan feedback de arrastre dentro del marco y alternan cursor
 
 ## Selector segmentado y foco
 
-[Fuente, líneas 543–588](../../src/App.css#L543-L588)
+[Fuente, líneas 543–588](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/App.css#L543-L588)
 
 ```css
 .plane-style {
@@ -218,7 +218,7 @@ El radio se mantiene navegable aunque sea visualmente transparente. La segunda s
 
 ## Iconos, paleta e historial
 
-[Fuente, líneas 607–667](../../src/App.css#L607-L667)
+[Fuente, líneas 607–667](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/App.css#L607-L667)
 
 ```css
 .ui-icon {
@@ -296,3 +296,7 @@ Al reducir el ancho del contenedor de 1400 a 800 px, el Canvas pasa a ocupar tod
 - [`src/App.tsx`](src-App-tsx.md)
 - [`src/components/SegmentedControl.tsx`](src-components-SegmentedControl-tsx.md)
 - [`src/components/ElementPalette.tsx`](src-components-ElementPalette-tsx.md)
+
+## Integración JSON en main
+
+El [aviso de archivos](../../src/App.css#L690) usa una fila completa en la barra, puede envolver texto largo y emplea el estilo existente para errores.

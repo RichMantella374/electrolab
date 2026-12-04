@@ -686,3 +686,9 @@
 .palette-preview[data-drop='valid'] { opacity: 0.85; border-color: #39cda1; }
 .palette-preview[data-drop='invalid'] { border-color: #ff657e; }
 .toolbar button:disabled { opacity: 0.45; cursor: default; }
+
+.app-header .file-message {
+  flex-basis: 100%;
+  text-align: end;
+  overflow-wrap: anywhere;
+}

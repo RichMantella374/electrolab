@@ -12,7 +12,7 @@ Exporta por defecto `App()`, sin props. Devuelve el árbol JSX. Los paneles reci
 
 ## Estado inicial y clases de información
 
-[Fuente, líneas 35–60](../../src/App.tsx#L35-L60)
+[Fuente, líneas 35–60](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/App.tsx#L35-L60)
 
 ```tsx
 const initialCharges: Charge[] = [
@@ -51,7 +51,7 @@ function App() {
 
 ## Datos derivados para los tres paneles
 
-[Fuente, líneas 62–78](../../src/App.tsx#L62-L78)
+[Fuente, líneas 62–78](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/App.tsx#L62-L78)
 
 ```tsx
   const visibleLayers = useMemo(() => ({
@@ -77,7 +77,7 @@ function App() {
 
 ## Registro normal y teclas
 
-[Fuente, líneas 80–103](../../src/App.tsx#L80-L103)
+[Fuente, líneas 80–103](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/App.tsx#L80-L103)
 
 ```tsx
   function commit(update: (state: Experiment) => Experiment) {
@@ -110,7 +110,7 @@ function App() {
 
 ## Edición y borrado de puntos
 
-[Fuente, líneas 105–134](../../src/App.tsx#L105-L134)
+[Fuente, líneas 105–134](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/App.tsx#L105-L134)
 
 ```tsx
   function selectPoint(id: number) {
@@ -149,7 +149,7 @@ Seleccionar desde el panel cambia a medir y limpia la eliminación pendiente. Un
 
 ## Arrastre en una transacción
 
-[Fuente, líneas 136–161](../../src/App.tsx#L136-L161)
+[Fuente, líneas 136–161](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/App.tsx#L136-L161)
 
 ```tsx
   function startDrag(element?: MovableElement) {
@@ -187,7 +187,7 @@ Seleccionar desde el panel cambia a medir y limpia la eliminación pendiente. Un
 
 ## Paleta y colocación
 
-[Fuente, líneas 163–191](../../src/App.tsx#L163-L191)
+[Fuente, líneas 163–191](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/App.tsx#L163-L191)
 
 ```tsx
   function createPlacement(element: PaletteElement, position: Vector2) {
@@ -225,7 +225,7 @@ Seleccionar desde el panel cambia a medir y limpia la eliminación pendiente. Un
 
 ## Semántica de clic en el plano
 
-[Fuente, líneas 197–239](../../src/App.tsx#L197-L239)
+[Fuente, líneas 197–239](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/App.tsx#L197-L239)
 
 ```tsx
   function handleElementClick(target: MovableElement) {
@@ -277,7 +277,7 @@ Seleccionar desde el panel cambia a medir y limpia la eliminación pendiente. Un
 
 ## Limpiar, cargar y proyectar
 
-[Fuente, líneas 247–301](../../src/App.tsx#L247-L301)
+[Fuente, líneas 247–301](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/App.tsx#L247-L301)
 
 ```tsx
   function clearPlane() {
@@ -341,7 +341,7 @@ Limpiar elimina cargas, puntos, aristas y selecciones, y mantiene los contadores
 
 ## Edición de cargas
 
-[Fuente, líneas 303–315](../../src/App.tsx#L303-L315)
+[Fuente, líneas 303–315](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/App.tsx#L303-L315)
 
 ```tsx
   function editCharge(updated: Charge) {
@@ -363,7 +363,7 @@ La copia candidata conserva el ID y reemplaza la carga editada. Se validan todos
 
 ## Cabecera y navegación del plano
 
-[Fuente, líneas 322–352](../../src/App.tsx#L322-L352)
+[Fuente, líneas 322–352](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/App.tsx#L322-L352)
 
 ```tsx
           <p>Simulador de electrostática</p>
@@ -403,7 +403,7 @@ Los botones de historial se desactivan si falta pasado o futuro o hay un arrastr
 
 ## Contrato de render y paneles
 
-[Fuente, líneas 390–408](../../src/App.tsx#L390-L408)
+[Fuente, líneas 390–408](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/App.tsx#L390-L408)
 
 ```tsx
             <div className="canvas-frame" data-plane-style={style}>
@@ -439,3 +439,7 @@ En 2D, elige «Punto P» y pulsa un hueco. La colocación valida el candidato, a
 - [`src/components/ElementPalette.tsx`](src-components-ElementPalette-tsx.md)
 - [`src/simulation/history.ts`](src-simulation-history-ts.md)
 - [`src/simulation/placement.ts`](src-simulation-placement-ts.md)
+
+## Integración JSON en main
+
+El callback [openExperiment](../../src/App.tsx#L279) importa la instantánea mediante el historial, limpia la eliminación pendiente y vuelve a la herramienta de selección cuando hay cambios. La [barra superior](../../src/App.tsx#L347) conecta los controles al experimento actual. [Ficha de los controles](src-components-ExperimentFiles-tsx.md).

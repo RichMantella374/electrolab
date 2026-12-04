@@ -10,7 +10,7 @@ Exporta `IconName` y por defecto `Icon({name})`. `keyof typeof paths` restringe 
 
 ## Catálogo de trazos
 
-[Fuente, líneas 1–24](../../src/components/Icon.tsx#L1-L24)
+[Fuente, líneas 1–24](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/components/Icon.tsx#L1-L24)
 
 ```tsx
 const paths = {
@@ -43,7 +43,7 @@ Las cadenas son comandos SVG para componentes de interfaz. El catálogo cubre ac
 
 ## Render con color heredado
 
-[Fuente, líneas 26–35](../../src/components/Icon.tsx#L26-L35)
+[Fuente, líneas 26–35](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/components/Icon.tsx#L26-L35)
 
 ```tsx
 export type IconName = keyof typeof paths;
@@ -69,3 +69,7 @@ El botón «Deshacer» incluye el trazo `undo`, pero su nombre accesible se obti
 - [`src/components/ElementPalette.tsx`](src-components-ElementPalette-tsx.md)
 - [`src/components/ResultChip.tsx`](src-components-ResultChip-tsx.md)
 - [`src/App.css`](src-App-css.md)
+
+## Integración JSON en main
+
+El catálogo agrega los [trazos SVG Guardar y Abrir](../../src/components/Icon.tsx#L2-L3) para la [barra de archivos](src-components-ExperimentFiles-tsx.md).

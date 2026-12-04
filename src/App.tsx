@@ -1,3 +1,5 @@
+import ExperimentFiles from './components/ExperimentFiles';
+import { importExperiment } from './simulation/experimentFile';
 import Icon from './components/Icon';
 import SegmentedControl from './components/SegmentedControl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -274,6 +276,20 @@ function App() {
     return null;
   }
 
+  function openExperiment(experiment: Experiment) {
+    if (history.dragBase) {
+      return { kind: 'error' as const, text: 'Termina el arrastre y vuelve a abrir el archivo.' };
+    }
+    if (importExperiment(history, experiment) === history) {
+      return { kind: 'status' as const, text: 'El archivo coincide con el experimento actual.' };
+    }
+    setHistory(previous => importExperiment(previous, experiment));
+    setArmedElement(null);
+    setPlaneError(null);
+    setMode('select');
+    return { kind: 'status' as const, text: 'Experimento abierto.' };
+  }
+
   function restoreExample() {
     setPlaneError(loadConfiguration({ charges: initialCharges, dimension: '2D', edges: [] }));
   }
@@ -328,6 +344,7 @@ function App() {
             onClick={() => historyAction('redo')}><Icon name="redo" /> Rehacer</button>
           <button type="button" onClick={clearPlane}>Limpiar plano</button>
           <button type="button" onClick={restoreExample}>Restaurar ejemplo</button>
+          <ExperimentFiles experiment={scene} disabled={Boolean(history.dragBase)} onOpen={openExperiment} />
         </div>
       </header>
 
