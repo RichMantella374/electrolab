@@ -153,7 +153,7 @@
 
 .charge-item {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   text-align: left;
   gap: 2px 10px;
   font-variant-numeric: tabular-nums;
@@ -167,6 +167,7 @@
 .charge-position {
   grid-column: 1 / -1;
   color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 
 .positive-value {
@@ -209,7 +210,7 @@
 
 .measurements {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
   gap: 6px;
   margin: 8px 0 0;
 }
@@ -237,7 +238,24 @@
 .measurements dd {
   margin: 1px 0 0;
   font-family: ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+
+.quantity {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.4em;
+  max-width: 100%;
+}
+
+.quantity span {
+  white-space: nowrap;
+}
+
+.quantity sup {
+  line-height: 0;
 }
 
 .measurements .net-force {
@@ -494,11 +512,14 @@
   overflow-wrap: anywhere;
 }
 
+.field-results .field-total > div {
+  border-color: #59482f;
+}
+
 .field-results .measurements .net-force {
   border-color: #806135;
   background: #302419;
 }
-
 .field-results .net-force dd {
   color: #ffd078;
 }

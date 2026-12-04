@@ -1,3 +1,5 @@
+import { formatCharge } from '../presentation/numberFormat';
+import { labelPriority, markerLabelPositions } from './canvasLabels';
 import type { CanvasLabels } from './canvasLabels';
 import type { Charge } from '../types/Charge';
 import type { Vector2 } from '../types/vectors';
@@ -58,12 +60,13 @@ export function drawCharges(
     ctx.fillText(sign, x, y + 1);
 
     const id = labels ? `q${charge.id}` : '';
-    const value = magnitudes ? `${charge.q > 0 ? '+' : ''}${charge.q} µC` : '';
+    const value = magnitudes ? `${formatCharge(charge.q)} µC` : '';
     const label = [id, value].filter(Boolean).join(' · ');
     if (label && annotations.visible({ x, y })) {
       annotations.add({
-        text: label, priority: charge.id === selectedId ? 7 : 6,
-        positions: [-37, 37, -56, 56].map(offset => ({ x, y: y + offset })),
+        text: label, shortText: id || undefined,
+        priority: dragging || charge.id === selectedId ? labelPriority.selectedMarker : labelPriority.marker,
+        positions: markerLabelPositions(x, y),
       });
     }
   }

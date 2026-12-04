@@ -1,3 +1,4 @@
+import { labelPriority } from './canvasLabels';
 import type { CanvasLabels } from './canvasLabels';
 import type { PlanePalette } from './planePalette';
 import type { Dimension } from '../geometry/presets';
@@ -53,7 +54,7 @@ export function drawAxes(
   ctx.stroke();
 
   function label(text: string, x: number, y: number, axis = false) {
-    labels.add({ text, positions: [{ x, y }], priority: axis ? 8 : 1, size: 14, plain: !axis });
+    labels.add({ text, positions: [{ x, y }], priority: axis ? labelPriority.axis : labelPriority.tick, size: 14, plain: !axis });
   }
 
   const minX = Math.ceil((0 - originX) / step);

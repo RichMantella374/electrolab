@@ -1,4 +1,4 @@
-import { vectorLabelPositions } from './canvasLabels';
+import { labelPriority, vectorLabelPositions } from './canvasLabels';
 import type { CanvasLabels } from './canvasLabels';
 import type { calculateForces } from '../physics/coulomb';
 import type { Vector2 } from '../types/vectors';
@@ -61,9 +61,10 @@ export function drawForceVectors(
     ctx.strokeStyle = color;
     ctx.stroke();
 
+    labels.reserveShaft(start, end, { x, y });
     if (length >= 20 && (labels.visible(start) || labels.visible(end))) {
       labels.add({
-        text: label, color, priority: net ? 5 : 2, size: net ? 17 : 15,
+        text: label, color, priority: net ? labelPriority.selectedResult : labelPriority.selectedContribution, size: net ? 17 : 15,
         vector: { origin: start, direction: { x, y } },
         positions: vectorLabelPositions(start, end, { x, y }, net || lane < 0 ? -1 : 1),
       });

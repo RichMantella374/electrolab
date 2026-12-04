@@ -38,14 +38,6 @@ export function geometrySegments(
   return [...segments.values()];
 }
 
-const decimalLength = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 3, useGrouping: false });
-const scientificLength = new Intl.NumberFormat('es-MX', { notation: 'scientific', maximumFractionDigits: 3 });
-
-export function formatLength(value: number) {
-  const absolute = Math.abs(value);
-  return (absolute !== 0 && (absolute < 0.001 || absolute >= 1e6) ? scientificLength : decimalLength).format(value);
-}
-
 export function vertexAngles(charges: readonly Charge[], edges: readonly GeometryEdge[]) {
   const sides = edges.filter(edge => edge.kind === 'side');
   if (sides.length < 3) return [];

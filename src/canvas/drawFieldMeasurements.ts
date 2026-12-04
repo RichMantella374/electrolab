@@ -1,4 +1,4 @@
-import { vectorLabelPositions } from './canvasLabels';
+import { labelPriority, markerLabelPositions, vectorLabelPositions } from './canvasLabels';
 import type { CanvasLabels } from './canvasLabels';
 import type { FieldLayers, FieldMeasurement } from '../types/MeasurementPoint';
 import type { Vector2 } from '../types/vectors';
@@ -21,8 +21,10 @@ export function drawFieldMeasurements(
   const vectors = measurements.flatMap(({ point, result }) => {
     if (!result.ok) return [];
     return [
-      ...result.contributions.map(({ sourceId, field, magnitude: size }) => ({ field, size, label: `E · q${sourceId}`, total: false })),
-      { field: result.total, size: result.magnitude, label: 'E total', total: true },
+      ...result.contributions.map(({ sourceId, field, magnitude: size }) => ({
+        field, size, label: `E · q${sourceId} → P${point.id}`, shortLabel: `E · q${sourceId}`, total: false, pointId: point.id,
+      })),
+      { field: result.total, size: result.magnitude, label: `E total · P${point.id}`, shortLabel: `E(P${point.id})`, total: true, pointId: point.id },
     ].flatMap(vector => vector.size > 0 ? [{ ...vector, origin: project(point) }] : []);
   });
 
@@ -67,9 +69,14 @@ export function drawFieldMeasurements(
 
     const start = { x: startX, y: startY };
     const end = { x: endX, y: endY };
+    annotations.reserveShaft(start, end, { x: ux, y: uy });
+    const selected = vector.pointId === selectedId;
     if (length >= 32 && (annotations.visible(start) || annotations.visible(end))) {
       annotations.add({
-        text: label, color, priority: total ? 4 : 2, size: 15,
+        text: label, color, size: 15,
+        shortText: total || selected ? vector.shortLabel : undefined,
+        priority: total ? (selected ? labelPriority.selectedResult : labelPriority.result)
+          : (selected ? labelPriority.selectedContribution : labelPriority.contribution),
         vector: { origin: start, direction: { x: ux, y: uy } },
         positions: vectorLabelPositions(start, end, { x: ux, y: uy }, total || lane < 0 ? -1 : 1),
       });
@@ -109,10 +116,8 @@ export function drawFieldMeasurements(
 
     if (layers.labels && annotations.visible({ x, y })) {
       annotations.add({
-        text: `P${point.id}`, color: palette.fieldTotal, priority: selected ? 7 : 6,
-        positions: [-34, 34, -51, 51].flatMap(offset => [
-          { x, y: y + offset }, { x: x + offset, y },
-        ]),
+        text: `P${point.id}`, color: palette.fieldTotal, priority: selected || dragging ? labelPriority.selectedMarker : labelPriority.marker,
+        positions: markerLabelPositions(x, y),
       });
     }
   }

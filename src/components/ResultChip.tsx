@@ -1,3 +1,4 @@
+import { formatExponent, formatScientificValue } from '../presentation/numberFormat';
 import Icon from './Icon';
 import type { IconName } from './Icon';
 import type { ReactNode } from 'react';
@@ -16,7 +17,12 @@ export default function ResultChip({ icon, label, children, highlighted }: {
   );
 }
 
-export function ScientificValue({ value, digits = 3, unit }: { value: number; digits?: number; unit: string }) {
-  const [coefficient, exponent] = value.toExponential(digits).split('e');
-  return <>{coefficient} × 10<sup>{Number(exponent)}</sup> {unit}</>;
+export function ScientificValue({ value, unit }: { value: number; unit: string }) {
+  const { number, exponent } = formatScientificValue(value);
+  return (
+    <span className="quantity">
+      <span>{number}{exponent !== undefined && <> × 10<sup>{formatExponent(exponent)}</sup></>}</span>
+      <span>{unit}</span>
+    </span>
+  );
 }

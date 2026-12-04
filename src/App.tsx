@@ -11,7 +11,7 @@ import { elementClick } from './simulation/selection';
 import type { InteractionMode } from './simulation/selection';
 import { moveElement } from './simulation/moveElement';
 import type { MovableElement } from './simulation/moveElement';
-import { formatLength } from './geometry/segments';
+import { formatCharge, formatLength } from './presentation/numberFormat';
 import FieldResults from './components/FieldResults';
 import MeasurementEditor from './components/MeasurementEditor';
 import { calculateElectricField } from './physics/electricField';
@@ -502,7 +502,7 @@ function App() {
                       <Icon name={charge.q > 0 ? 'plus' : charge.q < 0 ? 'minus' : 'neutral'} /> q{charge.id}
                     </strong>
                     <span className={charge.q > 0 ? 'positive-value' : charge.q < 0 ? 'negative-value' : 'charge-position-value'}>
-                      {charge.q > 0 ? '+' : ''}{charge.q} µC{charge.q === 0 && ' · Neutra'}
+                      {formatCharge(charge.q)} µC{charge.q === 0 && ' · Neutra'}
                     </span>
                     <span className="charge-position">
                       {dimension === '1D' ? <>x = {formatLength(charge.x)}</> : <>({formatLength(charge.x)}, {formatLength(charge.y)})</>} m

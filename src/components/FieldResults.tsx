@@ -1,5 +1,5 @@
 import Icon from './Icon';
-import { formatLength } from '../geometry/segments';
+import { formatAngle, formatLength } from '../presentation/numberFormat';
 import type { Dimension } from '../geometry/presets';
 import type { FieldMeasurement } from '../types/MeasurementPoint';
 import type { Vector2 } from '../types/vectors';
@@ -17,7 +17,7 @@ function Components({ field, total = false }: { field: Vector2; total?: boolean 
 function Direction({ angle }: { angle: number | null }) {
   return (
     <ResultChip icon="angle" label="Dirección">
-      {angle === null ? 'Campo nulo' : `${angle.toFixed(1)}° desde +X`}
+      {angle === null ? 'Campo nulo' : `${formatAngle(angle)}° desde +X`}
     </ResultChip>
   );
 }
@@ -41,7 +41,7 @@ export default function FieldResults({ measurements, selectedId, dimension, onSe
           </button>
           {result.ok ? (
             <>
-              <dl className="measurements">
+              <dl className="measurements field-total" aria-label="Campo total">
                 <Components field={result.total} total />
                 <ResultChip icon="magnitude" label="Magnitud" highlighted><ScientificValue value={result.magnitude} unit="N/C" /></ResultChip>
                 <Direction angle={result.direction} />

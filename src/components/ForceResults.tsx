@@ -1,7 +1,7 @@
 import Icon from './Icon';
 import Chip, { ScientificValue } from './ResultChip';
 import { chargeAppearance } from '../types/chargeAppearance';
-import { formatLength } from '../geometry/segments';
+import { formatAngle, formatCharge, formatLength } from '../presentation/numberFormat';
 import type { Dimension } from '../geometry/presets';
 import type { calculateForces } from '../physics/coulomb';
 import type { Charge } from '../types/Charge';
@@ -31,19 +31,19 @@ const icons = {
 function ResultChip({ label, ...props }: Omit<React.ComponentProps<typeof Chip>, 'label' | 'icon'> & { label: keyof typeof icons }) {
   return <Chip label={label} icon={icons[label]} {...props} />;
 }
-function VectorChips({ force, digits, dimension, net = false }: { force: Vector2; digits: number; dimension: Dimension; net?: boolean }) {
+function VectorChips({ force, dimension, net = false }: { force: Vector2; dimension: Dimension; net?: boolean }) {
   const length = magnitude(force);
   return (
     <>
-      <ResultChip label="Fx"><ScientificValue unit="N" value={force.x} digits={digits} /></ResultChip>
-      {dimension === '2D' && <ResultChip label="Fy"><ScientificValue unit="N" value={force.y} digits={digits} /></ResultChip>}
+      <ResultChip label="Fx"><ScientificValue unit="N" value={force.x} /></ResultChip>
+      {dimension === '2D' && <ResultChip label="Fy"><ScientificValue unit="N" value={force.y} /></ResultChip>}
       <ResultChip label="Magnitud" highlighted={net}>
-        <ScientificValue unit="N" value={length} digits={digits} />
+        <ScientificValue unit="N" value={length} />
       </ResultChip>
       {dimension === '1D' && (
         <ResultChip label="Sentido">{force.x > 0 ? '+x →' : force.x < 0 ? '← −x' : '—'}</ResultChip>
       )}
-      <ResultChip label="Ángulo">{length === 0 ? '—' : (Math.atan2(force.y, force.x) * 180 / Math.PI).toFixed(1) + '°'}</ResultChip>
+      <ResultChip label="Ángulo">{length === 0 ? '—' : formatAngle(Math.atan2(force.y, force.x) * 180 / Math.PI) + '°'}</ResultChip>
     </>
   );
 }
@@ -58,7 +58,7 @@ export default function ForceResults({ result, selected, charges, dimension }: F
         <section className="target" aria-label="Carga seleccionada">
           <h3>Carga seleccionada <span className="result-charge" style={{ borderColor: chargeAppearance(selected).accent }}>q{selected.id}</span></h3>
           <dl className="measurements">
-            <ResultChip label="Carga">{selected.q > 0 ? '+' : ''}{selected.q} µC</ResultChip>
+            <ResultChip label="Carga">{formatCharge(selected.q)} µC</ResultChip>
             <ResultChip label="Posición">{dimension === '1D' ? formatLength(selected.x) : <>({formatLength(selected.x)}, {formatLength(selected.y)})</>} m</ResultChip>
           </dl>
         </section>
@@ -67,7 +67,7 @@ export default function ForceResults({ result, selected, charges, dimension }: F
         <>
           <section className="net-summary" aria-label="Fuerza neta">
             <h3>Fuerza neta</h3>
-            <dl className="measurements"><VectorChips force={result.total} digits={4} dimension={dimension} net /></dl>
+            <dl className="measurements"><VectorChips force={result.total} dimension={dimension} net /></dl>
           </section>
           <p className="angle-reference">Ángulos medidos desde el eje +x.</p>
           <ul className="force-list">
@@ -87,7 +87,7 @@ export default function ForceResults({ result, selected, charges, dimension }: F
                         {dimension === '2D' && <ResultChip label="Δy">{formatLength(selected.y - source.y)} m</ResultChip>}
                       </>
                     )}
-                    <VectorChips force={force} digits={3} dimension={dimension} />
+                    <VectorChips force={force} dimension={dimension} />
                   </dl>
                 </li>
               );

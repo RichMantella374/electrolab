@@ -118,7 +118,7 @@ export default function SimulationCanvas({
     if (selected && forceResult && layers.vectors) {
       drawForceVectors(ctx, toCanvas(selected), forceResult, palette, annotations);
     }
-    if (layers.distances) drawDistanceLabels(segments, annotations);
+    if (layers.distances) drawDistanceLabels(segments, annotations, selected && toCanvas(selected));
     drawFieldMeasurements(ctx, measurements, selectedPointId, fieldLayers, point => toCanvasPoint(point, view), palette,
       annotations, display.width / WIDTH, dragging?.kind === 'point' ? dragging.id : undefined, rejected);
     drawCharges(ctx, charges, toCanvas, palette, annotations, {

@@ -1,3 +1,5 @@
+import { labelPriority } from './canvasLabels';
+import { formatAngle } from '../presentation/numberFormat';
 import type { CanvasLabels } from './canvasLabels';
 import type { vertexAngles } from '../geometry/segments';
 import { toCanvasPoint } from './viewport';
@@ -8,12 +10,12 @@ export function drawVertexAngles(angles: ReturnType<typeof vertexAngles>, view: 
     const point = toCanvasPoint(vertex, view);
     if (!labels.visible(point)) continue;
     labels.add({
-      text: Number(degrees.toFixed(1)) + '°',
-      priority: 3,
-      positions: [42, 60, 78].map(radius => ({
-        x: point.x + radius * Math.cos(direction),
-        y: point.y - radius * Math.sin(direction),
-      })),
+      text: formatAngle(degrees) + '°',
+      priority: labelPriority.geometry,
+      positions: [42, 60, 78].flatMap(radius => [0, Math.PI / 6, -Math.PI / 6, Math.PI].map(offset => ({
+        x: point.x + radius * Math.cos(direction + offset),
+        y: point.y - radius * Math.sin(direction + offset),
+      }))),
     });
   }
 }

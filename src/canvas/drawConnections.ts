@@ -1,6 +1,7 @@
+import { labelPriority } from './canvasLabels';
 import type { CanvasLabels } from './canvasLabels';
 import type { PlanePalette } from './planePalette';
-import { formatLength } from '../geometry/segments';
+import { formatLength } from '../presentation/numberFormat';
 import type { Vector2 } from '../types/vectors';
 
 type Connection = {
@@ -26,7 +27,7 @@ export function drawConnections(ctx: CanvasRenderingContext2D, connections: read
   ctx.restore();
 }
 
-export function drawDistanceLabels(connections: readonly Connection[], labels: CanvasLabels) {
+export function drawDistanceLabels(connections: readonly Connection[], labels: CanvasLabels, selected?: Vector2) {
   for (const { start, end, distance } of connections) {
     const dx = end.x - start.x;
     const dy = end.y - start.y;
@@ -35,8 +36,9 @@ export function drawDistanceLabels(connections: readonly Connection[], labels: C
     if (!length || !labels.visible(mid)) continue;
     labels.add({
       text: `${formatLength(distance)} m`,
-      priority: 3,
-      positions: [20, -20, 38, -38].flatMap(offset => [0, -0.2, 0.2].map(t => ({
+      priority: selected && ((selected.x === start.x && selected.y === start.y) ||
+        (selected.x === end.x && selected.y === end.y)) ? labelPriority.selectedDistance : labelPriority.geometry,
+      positions: [20, -20, 39, -39, 58, -58].flatMap(offset => [0, -0.2, 0.2].map(t => ({
         x: mid.x - dy / length * offset + t * dx,
         y: mid.y + dx / length * offset + t * dy,
       }))),

@@ -42,3 +42,25 @@ test('canvas labels clamp to logical bounds and avoid reserved markers and arrow
   assert.equal(boxes[2][0] + boxes[2][2], 896);
   assert.equal(boxes[2][1], 4);
 });
+
+test('selected identifiers take priority, shorten to fit and leave nearby shafts clear', () => {
+  const text = [];
+  const boxes = [];
+  const ctx = {
+    save() {}, restore() {}, beginPath() {}, fill() {}, stroke() {},
+    fillText: (...args) => text.push(args),
+    measureText: value => ({ width: value.length * 8 }),
+    roundRect: (...args) => boxes.push(args),
+  };
+  const labels = createCanvasLabels(ctx, planePalettes.phet, 1);
+  // A marker near the right edge blocks the wide chip but leaves room for q1.
+  labels.reserve({ x: 820, y: 100 }, 18);
+  labels.reserveShaft({ x: 620, y: 142 }, { x: 860, y: 142 }, { x: 1, y: 0 });
+  labels.add({ text: 'secundaria', priority: 2, positions: [{ x: 880, y: 100 }, { x: 760, y: 142 }] });
+  labels.add({ text: 'q1 · +1.002 × 10⁸ µC', shortText: 'q1', priority: 10, positions: [{ x: 880, y: 100 }] });
+  labels.add({ text: 'F neta', priority: 9, positions: [{ x: 760, y: 142 }, { x: 760, y: 176 }] });
+  labels.paint();
+  assert.deepEqual(text.map(([value]) => value), ['q1', 'F neta']);
+  assert.ok(boxes.every(([x, y, width, height]) => x >= 4 && y >= 4 && x + width <= 896 && y + height <= 556));
+  assert.equal(text[1][2], 176);
+});
