@@ -6,7 +6,7 @@ ElectroLab es una aplicación web educativa para construir sistemas de cargas pu
 
 Proyecto final de **Mecánica y Electromagnetismo** (tercer parcial).
 
-> **Estado:** candidato a versión 1.0. La auditoría del 4 de diciembre de 2026 documentó 47 pruebas automatizadas aprobadas, compilación y lint correctos. Aún quedan comprobaciones manuales con dispositivos táctiles y monitores de distinta densidad. Ver [informe de auditoría](docs/04-auditoria-1.0.md).
+> **Nota:** Soy una nota XDDDDDD
 
 ## Funcionalidades
 
@@ -268,8 +268,8 @@ El proyecto se distribuye actualmente como **aplicación web con código fuente*
 
 - **Proyecto:** ElectroLab — Simulador de electrostática.
 - **Asignatura:** Mecánica y Electromagnetismo.
-- **Integrante(s):** [Completar nombres].
-- **Grupo:** [Completar grupo].
+- **Integrante(s):** Soy un nombre .w.
+- **Grupo:** 2
 - **Propósito:** proyecto final del tercer parcial.
 - **Referencia didáctica:** simulador *Cargas y Campos* de [PhET Interactive Simulations](https://phet.colorado.edu/es/simulations/charges-and-fields). ElectroLab es una implementación propia inspirada en esa experiencia, no una versión oficial de PhET.
 - **Herramientas de IA empleadas:** **ChatGPT**, como apoyo para planificación, explicaciones, revisión de requisitos y documentación; **Codex**, como asistencia para desarrollo, refactorización, pruebas y auditoría. Los resultados físicos se contrastaron con cálculos de referencia documentados.
