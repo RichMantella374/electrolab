@@ -12,7 +12,7 @@ Exporta el tipo `PaletteElement` y `placeElement(state, element, position)`. Dev
 
 ## Normalización, altas e identificadores
 
-[Fuente, líneas 6–20](../../src/simulation/placement.ts#L6-L20)
+[Fuente, líneas 6–20](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/simulation/placement.ts#L6-L20)
 
 ```ts
 export type PaletteElement = 1 | -1 | 0 | 'point';
@@ -41,6 +41,10 @@ export function placeElement(state: Experiment, element: PaletteElement, positio
 ## Ejemplo y comprobación
 
 Si el próximo ID de carga es 7 y se elige `0`, una colocación válida crea q7 neutra y deja el siguiente ID en 8. La misma posición ocupada por una observación se rechaza.
+
+## Auditoría de la versión 1.0
+
+La colocación comprueba que el próximo contador siga dentro del rango que acepta el formato JSON v1. Si el contador del tipo solicitado está agotado, se devuelve un error antes de crear el elemento o registrar la acción. [Implementación actual](../../src/simulation/placement.ts) · [Formato JSON](../03-experimentos-json.md)
 
 ## Lecturas relacionadas
 

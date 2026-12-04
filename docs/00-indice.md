@@ -13,6 +13,10 @@ Empieza por la [arquitectura](01-arquitectura.md) para seguir una interacción d
 - [Esquema, validación e importación](archivos/src-simulation-experimentFile-ts.md)
 - [Pruebas de archivos JSON](archivos/tests-experimentFile-test-mjs.md)
 
+## Preparación de la versión 1.0
+
+- [Informe de auditoría y pruebas finales](04-auditoria-1.0.md)
+
 ## Diagramas
 
 - [Arranque, estado y resultados](diagramas/flujo-general.md)

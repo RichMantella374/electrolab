@@ -1,6 +1,7 @@
 import type { Charge } from '../types/Charge';
 import { add, magnitude } from '../types/vectors';
 import type { Vector2 } from '../types/vectors';
+import { isNormal, radialComponent } from './radialComponent';
 
 const K = 8.99e9;
 
@@ -30,10 +31,20 @@ export function calculateElectricField(charges: readonly Charge[], point: Vector
     if (!Number.isFinite(distance)) return { ok: false, reason: 'range' };
 
     // Campo radial en N/C, multiplicado por el vector unitario fuente → punto.
-    const strength = source.q === 0 ? 0 : (source.q * 1e-6 * K / distance) / distance;
-    const field = { x: strength * (dx / distance) || 0, y: strength * (dy / distance) || 0 };
+    const coulombs = source.q * 1e-6;
+    const strength = (coulombs * K / distance) / distance;
+    const ordinary = isNormal(coulombs) && isNormal(strength);
+    function component(delta: number) {
+      if (delta === 0 || source.q === 0) return 0;
+      const unit = delta / distance;
+      const value = ordinary && isNormal(unit)
+        ? strength * unit
+        : radialComponent(K * 1e-6, distance, delta, source.q);
+      return value === 0 ? 0 : value;
+    }
+    const field = { x: component(dx), y: component(dy) };
     const size = magnitude(field);
-    if (!Number.isFinite(strength) || !Number.isFinite(size)) {
+    if (!Number.isFinite(size)) {
       return { ok: false, reason: 'range' };
     }
     contributions.push({ sourceId: source.id, field, magnitude: size, direction: direction(field, size) });

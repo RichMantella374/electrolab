@@ -12,7 +12,7 @@ Exporta `ForceContribution`, `forceOnCharge(target, source)` y `calculateForces(
 
 ## Constante y resultado por fuente
 
-[Fuente, líneas 6–12](../../src/physics/coulomb.ts#L6-L12)
+[Fuente, líneas 6–12](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/physics/coulomb.ts#L6-L12)
 
 ```ts
 const K = 8.99e9;
@@ -28,7 +28,7 @@ K = 8,99 × 10⁹ N·m²/C². El objeto registra el identificador de la fuente, 
 
 ## Desplazamiento y singularidad
 
-[Fuente, líneas 15–29](../../src/physics/coulomb.ts#L15-L29)
+[Fuente, líneas 15–29](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/physics/coulomb.ts#L15-L29)
 
 ```ts
 export function forceOnCharge(
@@ -56,7 +56,7 @@ export function forceOnCharge(
 
 ## Conversión y ecuación vectorial
 
-[Fuente, líneas 31–45](../../src/physics/coulomb.ts#L31-L45)
+[Fuente, líneas 31–45](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/physics/coulomb.ts#L31-L45)
 
 ```ts
   // Convertir microcoulombs a coulombs
@@ -82,7 +82,7 @@ export function forceOnCharge(
 
 ## Superposición de aportes
 
-[Fuente, líneas 48–72](../../src/physics/coulomb.ts#L48-L72)
+[Fuente, líneas 48–72](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/physics/coulomb.ts#L48-L72)
 
 ```ts
 export function calculateForces(
@@ -117,6 +117,10 @@ Las líneas 52–56 localizan el objetivo por ID y lanzan si falta. En 58–60, 
 ## Ejemplo y comprobación
 
 Con objetivo de +2 µC en (0, 0) y fuente de −1 µC en (2, 0), d = (−2, 0) m y r = 2 m. Resulta `Fx = +0,004495 N`, `Fy = 0 N`. La fuerza apunta hacia la fuente. Cambiar la fuente a +1 µC invierte el signo de Fx.
+
+## Auditoría de la versión 1.0
+
+La implementación actual verifica primero la singularidad y devuelve un vector cero cuando una de las cargas es neutra. Para las demás cargas, conserva el cálculo directo cuando el producto, el cubo de la distancia y los factores intermedios están en el rango normal de doble precisión. En el extremo del rango, evalúa cada componente con logaritmos de base 2 sobre las magnitudes y recupera el signo. La ecuación y las unidades son las mismas. [Implementación actual](../../src/physics/coulomb.ts) · [Cálculo de componentes](../../src/physics/radialComponent.ts)
 
 ## Lecturas relacionadas
 

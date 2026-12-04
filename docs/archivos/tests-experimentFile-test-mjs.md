@@ -6,4 +6,6 @@ La batería carga los módulos reales de TypeScript a través de Vite al ejecuta
 
 También cubre errores de sintaxis, esquema, versión, rango, colisiones, referencias, contadores y límites del archivo. Las pruebas de historial verifican Deshacer, Rehacer y la conservación de la rama de Rehacer al abrir datos idénticos.
 
+La regresión del contador agotado comprueba ambos tipos de elemento. La colocación devuelve un error, conserva el historial y permite guardar y abrir la misma escena.
+
 [Formato JSON](../03-experimentos-json.md) · [Módulo](src-simulation-experimentFile-ts.md)

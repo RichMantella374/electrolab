@@ -2,6 +2,7 @@
 import type { Charge } from '../types/Charge';
 import { add, magnitude } from '../types/vectors';
 import type { Vector2 } from '../types/vectors';
+import { isNormal, radialComponent } from './radialComponent';
 
 const K = 8.99e9;
 
@@ -28,18 +29,25 @@ export function forceOnCharge(
     throw new Error('Dos cargas no pueden ocupar la misma posicion');
   }
 
+  if (target.q === 0 || source.q === 0) {
+    return { sourceId: source.id, distance: r, force: { x: 0, y: 0 } };
+  }
+
   // Convertir microcoulombs a coulombs
   const q1 = target.q * 1e-6;
   const q2 = source.q * 1e-6;
 
-  const factor = (K * q1 * q2) / (r ** 3);
+  const product = K * q1 * q2;
+  const cubed = r ** 3;
+  const factor = product / cubed;
+  const ordinary = isNormal(q1) && isNormal(q2) && isNormal(product) && isNormal(cubed) && isNormal(factor);
 
   return {
     sourceId: source.id,
     distance: r,
     force: {
-      x: factor * dx,
-      y: factor * dy,
+      x: ordinary ? factor * dx : radialComponent(K * 1e-12, r, dx, target.q, source.q),
+      y: ordinary ? factor * dy : radialComponent(K * 1e-12, r, dy, target.q, source.q),
     },
   };
 }

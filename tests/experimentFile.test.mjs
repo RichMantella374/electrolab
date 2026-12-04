@@ -6,7 +6,7 @@ const server = await createServer({ server: { middlewareMode: true, ws: false, w
 after(() => server.close());
 const { MAX_EXPERIMENT_FILE_BYTES, serializeExperiment, parseExperiment, importExperiment } =
   await server.ssrLoadModule('/src/simulation/experimentFile.ts');
-const { createHistory, beginDrag, travelHistory } = await server.ssrLoadModule('/src/simulation/history.ts');
+const { createHistory, beginDrag, commitExperiment, travelHistory } = await server.ssrLoadModule('/src/simulation/history.ts');
 const { placeElement } = await server.ssrLoadModule('/src/simulation/placement.ts');
 const { calculateElectricField } = await server.ssrLoadModule('/src/physics/electricField.ts');
 const { calculateForces } = await server.ssrLoadModule('/src/physics/coulomb.ts');
@@ -145,4 +145,21 @@ test('rejects prohibited geometry, excessive file size and excessive entity coun
   reject(JSON.stringify({ ...example, ignored: 'ñ'.repeat(MAX_EXPERIMENT_FILE_BYTES / 2) }), /256 KiB/);
   reject(JSON.stringify({ ...example, charges: Array.from({ length: 257 }, () => ({})) }), /como máximo/);
   assert.equal(serializeExperiment({ ...fixture(), points: Array(513).fill(example.points[0]) }).ok, false);
+});
+
+test('an exhausted ID counter cannot make the current experiment impossible to reopen', () => {
+  const last = Number.MAX_SAFE_INTEGER - 2;
+  const available = read(textOf({ ...fixture(), nextChargeId: last, nextPointId: last }));
+  let history = createHistory(available);
+  for (const [tool, x] of [[0, 20], ['point', 21]]) {
+    history = commitExperiment(history, state => placeElement(state, tool, { x, y: 0 }).state ?? state);
+  }
+  assert.equal(history.present.charges.at(-1).id, last);
+  assert.equal(history.present.points.at(-1).id, last);
+  assert.deepEqual(read(textOf(history.present)), history.present);
+  for (const tool of [0, 'point']) {
+    const result = placeElement(history.present, tool, { x: 22, y: 0 });
+    assert.match(result.error, /identificadores seguros/);
+    assert.equal(commitExperiment(history, state => placeElement(state, tool, { x: 22, y: 0 }).state ?? state), history);
+  }
 });

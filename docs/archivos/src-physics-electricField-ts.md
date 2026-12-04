@@ -12,7 +12,7 @@ Exporta `FieldContribution`, `ElectricFieldResult` y `calculateElectricField(cha
 
 ## Dirección y casos inválidos
 
-[Fuente, líneas 5–21](../../src/physics/electricField.ts#L5-L21)
+[Fuente, líneas 5–21](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/physics/electricField.ts#L5-L21)
 
 ```ts
 const K = 8.99e9;
@@ -38,7 +38,7 @@ La línea 5 define K en N·m²/C². Las líneas 7–11 describen la dirección e
 
 ## Campo individual y suma
 
-[Fuente, líneas 23–41](../../src/physics/electricField.ts#L23-L41)
+[Fuente, líneas 23–41](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/physics/electricField.ts#L23-L41)
 
 ```ts
   const contributions: FieldContribution[] = [];
@@ -71,7 +71,7 @@ La línea 5 define K en N·m²/C². Las líneas 7–11 describen la dirección e
 
 ## Resultado total
 
-[Fuente, líneas 43–52](../../src/physics/electricField.ts#L43-L52)
+[Fuente, líneas 43–52](https://github.com/RichMantella374/electrolab/blob/01589ca59a99b17ae43298c0c674c4ef28b92718/src/physics/electricField.ts#L43-L52)
 
 ```ts
   const size = magnitude(total);
@@ -91,6 +91,10 @@ Se comprueba la norma del total, que también puede desbordarse aunque los aport
 ## Ejemplo y comprobación
 
 En (2, 0), una fuente de +2 µC en (0, 0) produce (4495, 0) N/C. Otra de +2 µC en (2, −2) aporta (0, 4495) N/C. El total mide 4495√2 N/C y apunta a 45°. Con una prueba de +1 µC, F = qE = (0,004495, 0,004495) N.
+
+## Auditoría de la versión 1.0
+
+La implementación actual conserva la ruta radial directa en el rango normal. Cuando la conversión de µC, el campo radial o la componente del vector unitario salen de ese rango, evalúa la componente con la misma expresión vectorial en forma logarítmica. Así puede conservar aportes finitos aunque un factor intermedio se desborde o se redondee a cero. Se valida la magnitud de cada aporte y la del total. [Implementación actual](../../src/physics/electricField.ts) · [Cálculo de componentes](../../src/physics/radialComponent.ts)
 
 ## Lecturas relacionadas
 

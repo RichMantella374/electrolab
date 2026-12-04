@@ -30,6 +30,8 @@ Las coordenadas `x` e `y` están en metros. Las magnitudes `q` se expresan en µ
 
 Cargas y puntos tienen espacios de identificadores independientes. Cada contador debe superar el mayor ID de su lista y admitir un incremento seguro. Los campos de selección pueden omitirse o ser `null`. Si contienen un ID válido que ya no aparece en la lista correspondiente, esa selección se limpia.
 
+El mayor contador admitido es `Number.MAX_SAFE_INTEGER - 1`. Al llegar a ese valor, ElectroLab informa que se agotaron los identificadores de ese tipo. La escena conserva su contador y sigue siendo exportable y reimportable.
+
 La importación admite hasta **256 KiB**, **256 cargas**, **512 puntos** y **2048 conexiones**. Verifica formato, versión, tipos, valores finitos, IDs, colisiones, Y = 0 en 1D y conexiones válidas. Reutiliza las comprobaciones que detectan fuerzas y campos fuera del rango numérico. Un error conserva la escena y su historial.
 
 El archivo contiene la configuración del experimento. Al abrirlo, ElectroLab recalcula fuerzas y campos a partir de las cargas y puntos. El tema, el zoom, las capas, el historial y los datos transitorios de arrastre pertenecen a la sesión y quedan fuera del archivo.
