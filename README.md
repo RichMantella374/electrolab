@@ -269,10 +269,10 @@ El proyecto se distribuye actualmente como **aplicación web con código fuente*
 
 - **Proyecto:** ElectroLab — Simulador de electrostática.
 - **Asignatura:** Mecánica y Electromagnetismo.
-- **Integrante(s):** Soy un nombre .w.
-- **Grupo:** 2
+- **Integrante(s):** Toriz Salinas Erick Caleb // Flores Alfallo Taddeo Tonatiuh
+- **Grupo:** 2CM3
 - **Propósito:** proyecto final del tercer parcial.
 - **Referencia didáctica:** simulador *Cargas y Campos* de [PhET Interactive Simulations](https://phet.colorado.edu/es/simulations/charges-and-fields). ElectroLab es una implementación propia inspirada en esa experiencia, no una versión oficial de PhET.
 - **Herramientas de IA empleadas:** **ChatGPT**, como apoyo para planificación, explicaciones, revisión de requisitos y documentación; **Codex**, como asistencia para desarrollo, refactorización, pruebas y auditoría. Los resultados físicos se contrastaron con cálculos de referencia documentados.
 
-Antes de entregar, completa los datos de integrantes y grupo y confirma que la versión ejecutada corresponda al código y a las evidencias del reporte.
+Antes de entregar, completa los datos de integrantes y grupo y confirma que la versión ejecutada corresponda al código y a las evidencias del reporte. confirmada xs
