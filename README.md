@@ -6,7 +6,7 @@ ElectroLab es una aplicación web educativa para construir sistemas de cargas pu
 
 Proyecto final de **Mecánica y Electromagnetismo** (tercer parcial).
 
-> **Nota:** Soy una nota XDDDDDD
+
 Probando las notas tbh
 
 ## Funcionalidades
