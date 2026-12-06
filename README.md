@@ -1,4 +1,4 @@
-# ElectroLab
+# ElectroLab =D
 
 **Simulador interactivo de electrostática: cargas eléctricas, fuerzas y campo eléctrico.**
 
@@ -19,7 +19,7 @@ ElectroLab está disponible como aplicación de escritorio para Windows.
 - **Sistema operativo:** Windows 10/11.
 - **Requisitos:** Microsoft Edge WebView2.
 - **Instalación:** No requiere Node.js, npm ni herramientas de desarrollo.
-- **Estado:** Versión beta de prueba.
+- **Estado:** Versión beta de prueba (funciona qwq).
 
 Para descargarlo, abre el enlace anterior y selecciona `ElectroLab.exe` en la sección **Assets** del Release.
 
