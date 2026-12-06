@@ -73,13 +73,7 @@ Proyecto final de **Mecánica y Electromagnetismo** (tercer parcial).
 </p>
 
 <p align="center">
-  <video width="850" controls>
-    <source
-      src="docs/capturas/Prev_ElectroLabwfp.mp4"
-      type="video/mp4"
-    >
-    Tu navegador no admite la reproducción de videos.
-  </video>
+https://github.com/RichMantella374/electrolab/blob/071dda95ff523ea07e646f97ce99bafc27e14770/docs/capturas/Prev_ElectroLabwfp.mp4
 </p>
 
 <br>
