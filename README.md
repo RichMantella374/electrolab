@@ -88,7 +88,6 @@ https://github.com/RichMantella374/electrolab/blob/071dda95ff523ea07e646f97ce99b
   y el guardado de experimentos.
 </p>
 
-
 [▶ Demostración completa en YouTube nwn](https://youtu.be/ySNlXhZfDdE?si=zmn5lUFAM6B5cO4-)
 
 <br>
