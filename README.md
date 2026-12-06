@@ -11,7 +11,7 @@ Proyecto final de **Mecánica y Electromagnetismo** (tercer parcial).
 
 ElectroLab está disponible como aplicación de escritorio para Windows.
 
-** 🦐🦐🦐[Descargar ElectroLab para Windows](https://github.com/RichMantella374/electrolab/releases)  🦐🦐🦐**
+ 🦐🦐🦐**[Descargar ElectroLab para Windows]**(https://github.com/RichMantella374/electrolab/releases)  🦐🦐🦐
 
 ### Versión de escritorio
 
@@ -89,8 +89,6 @@ npm run dev
 
 ### Opción B: clonar desde GitHub
 
-Si tienes acceso al repositorio:
-
 ~~~bash
 git clone https://github.com/RichMantella374/electrolab.git
 cd electrolab
@@ -99,26 +97,6 @@ npm run dev
 ~~~
 
 El repositorio puede estar configurado como privado; en ese caso se necesita autorización para clonarlo o descargar el ZIP.
-
-### Comandos disponibles
-
-| Comando | Función |
-| --- | --- |
-| `npm ci` | Instalar exactamente las dependencias definidas por el archivo de bloqueo |
-| `npm run dev` | Iniciar la aplicación en modo desarrollo |
-| `npm run test` | Ejecutar las pruebas automatizadas |
-| `npm run build` | Comprobar TypeScript y generar la compilación de producción en `dist/` |
-| `npm run preview` | Servir localmente la versión de producción compilada |
-| `npm run lint` | Revisar el código con ESLint |
-
-Para probar la compilación de producción:
-
-~~~bash
-npm run build
-npm run preview
-~~~
-
-La carpeta `dist/` contiene los archivos compilados para alojamiento web. **No se genera un `.exe` con estos comandos** ni se recomienda abrir `dist/index.html` directamente mediante `file://`: utiliza un servidor web, por ejemplo `npm run preview`.
 
 ## Guía de uso
 
