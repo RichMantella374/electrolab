@@ -7,6 +7,24 @@ ElectroLab es una aplicación web educativa para construir sistemas de cargas pu
 Proyecto final de **Mecánica y Electromagnetismo** (tercer parcial).
 
 
+## Descargar ElectroLab
+
+ElectroLab está disponible como aplicación de escritorio para Windows.
+
+** 🦐🦐🦐 Descargar ElectroLab para Windows](https://github.com/RichMantella374/electrolab/releases)  🦐🦐🦐**
+
+### Versión de escritorio
+
+- **Formato:** Ejecutable `.exe`.
+- **Sistema operativo:** Windows 10/11.
+- **Requisitos:** Microsoft Edge WebView2.
+- **Instalación:** No requiere Node.js, npm ni herramientas de desarrollo.
+- **Estado:** Versión beta de prueba.
+
+Para descargarlo, abre el enlace anterior y selecciona `ElectroLab.exe` en la sección **Assets** del Release.
+
+> **Nota:** El código fuente también está disponible en este repositorio. Para ejecutarlo mediante npm, consulta la sección de instalación.
+
 
 
 ## Funcionalidades
@@ -273,6 +291,4 @@ El proyecto se distribuye actualmente como **aplicación web con código fuente*
 - **Grupo:** 2CM3
 - **Propósito:** proyecto final del tercer parcial.
 - **Referencia didáctica:** simulador *Cargas y Campos* de [PhET Interactive Simulations](https://phet.colorado.edu/es/simulations/charges-and-fields). ElectroLab es una implementación propia inspirada en esa experiencia, no una versión oficial de PhET.
-- **Herramientas de IA empleadas:** **ChatGPT**, como apoyo para planificación, explicaciones, revisión de requisitos y documentación; **Codex**, como asistencia para desarrollo, refactorización, pruebas y auditoría. Los resultados físicos se contrastaron con cálculos de referencia documentados.
-
-Antes de entregar, completa los datos de integrantes y grupo y confirma que la versión ejecutada corresponda al código y a las evidencias del reporte. confirmada xs
+- **Herramientas de IA empleadas:** **ChatGPT**, como apoyo para planificación, explicaciones, revisión de requisitos y documentación; **Codex**, como asistencia para desarrollo, refactorización, pruebas y auditoría. Los 
