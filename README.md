@@ -75,7 +75,7 @@ Proyecto final de **Mecánica y Electromagnetismo** (tercer parcial).
 <p align="center">
   <video width="850" controls>
     <source
-      src="docs/videos/Prev_ElectroLabwfp.mp4"
+      src="docs/capturas/Prev_ElectroLabwfp.mp4"
       type="video/mp4"
     >
     Tu navegador no admite la reproducción de videos.
