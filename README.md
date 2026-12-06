@@ -7,11 +7,14 @@ ElectroLab es una aplicación web educativa para construir sistemas de cargas pu
 Proyecto final de **Mecánica y Electromagnetismo** (tercer parcial).
 
 
+> **Note:** project done for school purposes, if you found it, hi qwq
+
+
 ## Descargar ElectroLab
 
 ElectroLab está disponible como aplicación de escritorio para Windows.
 
- 🦐🦐🦐**[Descargar ElectroLab para Windows]**(https://github.com/RichMantella374/electrolab/releases)  🦐🦐🦐
+ **[Descargar ElectroLab para Windows]**(https://github.com/RichMantella374/electrolab/releases)  🦐🦐🦐
 
 ### Versión de escritorio
 
