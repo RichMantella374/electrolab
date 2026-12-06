@@ -6,23 +6,17 @@ ElectroLab es una aplicación web educativa para construir sistemas de cargas pu
 
 Proyecto final de **Mecánica y Electromagnetismo** (tercer parcial).
 
-<h2>Capturas de las distintas vistas y herramientas del simulador</h2>
+## Capturas de las distintas vistas y herramientas del simulador.
 
-<h3>Visualización de fuerzas eléctricas en 1D y 2D</h3>
+### Visualización de fuerzas eléctricas en 1D y 2D
 
-<p>
-  ElectroLab permite representar sistemas de cargas eléctricas
-  y analizar sus interacciones mediante la ley de Coulomb
-  y el principio de superposición.
-</p>
+ElectroLab permite representar sistemas de cargas eléctricas y analizar sus interacciones mediante la ley de Coulomb y el principio de superposición.
 
 <h4>Modo 1D — Fuerzas sobre el eje X</h4>
 
-<p>
   Representa dos cargas de signos opuestos sobre el eje X.
   Se visualiza la fuerza de atracción entre ellas,
   indicando su magnitud y sentido.
-</p>
 
 <p align="center">
   <img
@@ -62,19 +56,13 @@ Proyecto final de **Mecánica y Electromagnetismo** (tercer parcial).
 
 <br>
 
-<h2>Demostración en video</h2>
+## Demostración en video
 
-<h3>Vista previa</h3>
+### Vista previa
 
-<p>
-  Breve recorrido por las principales funciones de ElectroLab,
-  mostrando la interacción con las cargas eléctricas,
-  las herramientas de visualización y los resultados.
-</p>
+  Breve recorrido por las principales funciones de ElectroLab, mostrando la interacción con las cargas eléctricas, las herramientas de visualización y los resultados.
 
-<p align="center">
-https://github.com/RichMantella374/electrolab/blob/071dda95ff523ea07e646f97ce99bafc27e14770/docs/capturas/Prev_ElectroLabwfp.mp4
-</p>
+https://github.com/user-attachments/assets/0af3e8a0-7406-4570-aed7-a77329b723d1
 
 <br>
 
