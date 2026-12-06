@@ -6,15 +6,104 @@ ElectroLab es una aplicación web educativa para construir sistemas de cargas pu
 
 Proyecto final de **Mecánica y Electromagnetismo** (tercer parcial).
 
+<h2>Capturas de las distintas vistas y herramientas del simulador</h2>
 
-> **Note:** project done for school purposes, if you found it, hi qwq
+<h3>Visualización de fuerzas eléctricas en 1D y 2D</h3>
 
+<p>
+  ElectroLab permite representar sistemas de cargas eléctricas
+  y analizar sus interacciones mediante la ley de Coulomb
+  y el principio de superposición.
+</p>
+
+<h4>Modo 1D — Fuerzas sobre el eje X</h4>
+
+<p>
+  Representa dos cargas de signos opuestos sobre el eje X.
+  Se visualiza la fuerza de atracción entre ellas,
+  indicando su magnitud y sentido.
+</p>
+
+<p align="center">
+  <img
+    src="docs/capturas/foto1.png"
+    alt="ElectroLab - Simulación de fuerzas en 1D"
+    width="850"
+  >
+</p>
+
+<br>
+
+<h4>Modo 2D — Fuerzas en el plano cartesiano</h4>
+
+<p>
+  Presenta cuatro cargas distribuidas en el plano cartesiano.
+  Se muestran las fuerzas individuales y la fuerza neta
+  sobre la carga seleccionada, incluyendo sus componentes
+  <strong>Fx y Fy</strong>, magnitud y dirección.
+</p>
+
+<p align="center">
+  <img
+    src="docs/capturas/foto2.png"
+    alt="ElectroLab - Simulación de fuerzas en 2D"
+    width="850"
+  >
+</p>
+
+<br>
+
+<p align="center">
+  <em>
+    Comparación de los modos 1D y 2D de ElectroLab,
+    con representación de fuerzas eléctricas y resultados vectoriales.
+  </em>
+</p>
+
+<br>
+
+<h2>Demostración en video</h2>
+
+<h3>Vista previa</h3>
+
+<p>
+  Breve recorrido por las principales funciones de ElectroLab,
+  mostrando la interacción con las cargas eléctricas,
+  las herramientas de visualización y los resultados.
+</p>
+
+<p align="center">
+  <video width="850" controls>
+    <source
+      src="docs/videos/Prev_ElectroLabwfp.mp4"
+      type="video/mp4"
+    >
+    Tu navegador no admite la reproducción de videos.
+  </video>
+</p>
+
+<br>
+
+<h3>Demostración completa</h3>
+
+<p>
+  En el video completo se muestra el funcionamiento de ElectroLab,
+  incluyendo la colocación y edición de cargas,
+  el cálculo de fuerzas y campos eléctricos,
+  la visualización de vectores, las herramientas de interacción
+  y el guardado de experimentos.
+</p>
+
+
+[▶ Demostración completa en YouTube nwn](https://youtu.be/ySNlXhZfDdE?si=zmn5lUFAM6B5cO4-)
+
+<br>
 
 ## Descargar ElectroLab
 
 ElectroLab está disponible como aplicación de escritorio para Windows.
 
- 🦐🦐🦐[Descargar ElectroLab para Windows](https://github.com/RichMantella374/electrolab/releases)🦐🦐🦐
+  🦐🦐🦐[Descargar ElectroLab para Windows](https://github.com/RichMantella374/electrolab/releases)🦐🦐🦐 
 
 ### Versión de escritorio
 
@@ -273,3 +362,6 @@ El proyecto se distribuye actualmente como **aplicación web con código fuente*
 - **Propósito:** proyecto final del tercer parcial.
 - **Referencia didáctica:** simulador *Cargas y Campos* de [PhET Interactive Simulations](https://phet.colorado.edu/es/simulations/charges-and-fields). ElectroLab es una implementación propia inspirada en esa experiencia, no una versión oficial de PhET.
 - **Herramientas de IA empleadas:** **ChatGPT**, como apoyo para planificación, explicaciones, revisión de requisitos y documentación; **Codex**, como asistencia para desarrollo, refactorización, pruebas y auditoría. Los 
+
+> **Note:** project done for school purposes, if you found it, hi qwq
+
