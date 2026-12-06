@@ -11,7 +11,7 @@ Proyecto final de **Mecánica y Electromagnetismo** (tercer parcial).
 
 ElectroLab está disponible como aplicación de escritorio para Windows.
 
-** 🦐🦐🦐 Descargar ElectroLab para Windows](https://github.com/RichMantella374/electrolab/releases)  🦐🦐🦐**
+** [🦐🦐🦐 Descargar ElectroLab para Windows](https://github.com/RichMantella374/electrolab/releases)  🦐🦐🦐**
 
 ### Versión de escritorio
 
