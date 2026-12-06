@@ -4,8 +4,6 @@
 
 ElectroLab es una aplicación web educativa para construir sistemas de cargas puntuales en una o dos dimensiones, calcular las fuerzas mediante la ley de Coulomb y analizar el campo eléctrico en puntos de observación. Combina resultados numéricos, vectores y un plano cartesiano interactivo.
 
-Proyecto final de **Mecánica y Electromagnetismo** (tercer parcial).
-
 ## Capturas de las distintas vistas y herramientas del simulador.
 
 ### Visualización de fuerzas eléctricas en 1D y 2D
@@ -66,17 +64,12 @@ https://github.com/user-attachments/assets/0af3e8a0-7406-4570-aed7-a77329b723d1
 
 <br>
 
-<h3>Demostración completa</h3>
+### Demostración completa
 
-<p>
-  En el video completo se muestra el funcionamiento de ElectroLab,
-  incluyendo la colocación y edición de cargas,
-  el cálculo de fuerzas y campos eléctricos,
-  la visualización de vectores, las herramientas de interacción
+  En el video completo se muestra el funcionamiento de ElectroLab, incluyendo la colocación y edición de cargas, el cálculo de fuerzas y campos eléctricos, la visualización de vectores, las herramientas de interacción
   y el guardado de experimentos.
-</p>
 
-[▶ Demostración completa en YouTube nwn](https://youtu.be/ySNlXhZfDdE?si=zmn5lUFAM6B5cO4-)
+[----> Demostración completa en YouTube nwn <---](https://youtu.be/ySNlXhZfDdE?si=zmn5lUFAM6B5cO4-)
 
 <br>
 
