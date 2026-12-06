@@ -14,7 +14,7 @@ Proyecto final de **Mecánica y Electromagnetismo** (tercer parcial).
 
 ElectroLab está disponible como aplicación de escritorio para Windows.
 
- **[Descargar ElectroLab para Windows]**(https://github.com/RichMantella374/electrolab/releases)  🦐🦐🦐
+ 🦐🦐🦐[Descargar ElectroLab para Windows](https://github.com/RichMantella374/electrolab/releases)🦐🦐🦐
 
 ### Versión de escritorio
 
@@ -130,7 +130,7 @@ La sección *Configuraciones* permite cargar dos cargas alineadas, tres cargas a
 
 ## Ejemplos físicos de referencia
 
-Los siguientes casos corresponden a la [auditoría de ElectroLab](docs/04-auditoria-1.0.md). Usa `k = 8.99 × 10^9 N·m²/C²`.
+Los siguientes casos corresponden a la [Prueba de ElectroLab](docs/04-auditoria-1.0.md). Usa `k = 8.99 × 10^9 N·m²/C²`.
 
 ### Caso 1: dos cargas en 1D
 
