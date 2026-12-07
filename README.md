@@ -167,10 +167,10 @@ El repositorio puede estar configurado como privado; en ese caso se necesita aut
 ## Guía de uso
 
 1. **Elegir dimensiones.** Selecciona *1D · Eje X* o *2D · Plano XY*. Al pasar a 1D, las posiciones quedan restringidas a `y = 0` y se comprueban posibles colisiones.
-2. **Agregar cargas.** En la paleta, selecciona *Positiva*, *Negativa* o *Neutra* y haz clic en el plano; también puedes arrastrar el símbolo desde la paleta. Una carga nueva puede editarse en el panel de cargas para cambiar `q`, `x` y `y`.
+2. **Agregar cargas.** En la paleta, selecciona *Positiva*, *Negativa* o *Neutra* y haz clic en el plano; también puedes arrastrar el símbolo desde la paleta. Una carga nueva puede editarse en el panel de cargas para cambiar.
 3. **Analizar fuerzas.** Selecciona la carga de interés en el plano o en la lista. El panel *Fuerzas* mostrará las contribuciones individuales y la resultante.
 4. **Medir campo eléctrico.** Selecciona *Punto P* en la paleta y coloca uno o varios puntos, o utiliza el formulario de medición. El panel *Campo eléctrico* mostrará el campo total y los aportes de cada carga.
-5. **Mover elementos y explorar.** Arrastra cargas o puntos P para moverlos; arrastra el fondo para desplazar el plano. Utiliza la rueda del ratón o los botones `+` y `−` para hacer zoom.
+5. **Mover elementos y explorar.** Arrastra cargas o puntos P para moverlos; arrastra el fondo para desplazar el plano. Utiliza la rueda del ratón.
 6. **Mostrar u ocultar información.** Cambia las capas de geometría, etiquetas, distancias, vectores de fuerza, campos individuales y campo total. Alterna los temas claro y oscuro.
 7. **Eliminar elementos.** Activa *Seleccionar / eliminar*: un clic selecciona una carga o un punto; otro clic sobre ese mismo elemento lo elimina. También puedes usar *Limpiar plano*.
 8. **Conservar tu trabajo.** Usa *Guardar experimento* para obtener el JSON, *Abrir experimento* para recuperarlo o *Guardar PNG* para exportar la imagen del plano.
@@ -310,22 +310,12 @@ electrolab/
 
 Las fichas de `docs/archivos/` incluyen explicaciones de módulos individuales y referencias a la revisión documentada; verifica la revisión indicada al comparar números de línea.
 
-## Verificación
-
-En la auditoría documentada del **4 de diciembre de 2026**:
-
-- `npm run test`: **47 pruebas aprobadas**, sin fallas.
-- `npm run build`: compilación correcta.
-- `npm run lint`: sin errores ni advertencias.
-- Se comprobaron en Edge (modo automatizado) los casos físicos, el historial, la importación JSON, las interacciones principales y la exportación PNG.
-
-**Revisiones manuales pendientes:** interacción táctil en un dispositivo físico, lector de pantalla y cambio entre monitores de distinta densidad sin redimensionar la ventana. Consulta [la auditoría](docs/04-auditoria-1.0.md) para el alcance exacto.
 
 ## Alcance y limitaciones
 
 Este programa es una herramienta de aprendizaje. Utiliza el modelo electrostático de cargas puntuales y no simula tamaños físicos, movimiento de partículas, materiales dieléctricos, condiciones de frontera ni efectos magnéticos. No sustituye una solución analítica cuando se requiere justificar el procedimiento.
 
-El proyecto se distribuye actualmente como **aplicación web con código fuente**. No incluye por defecto instalador de Windows ni un servicio web publicado.
+El proyecto se distribuye actualmente como **aplicación web con código fuente**.
 
 ## Créditos y contexto académico
 
